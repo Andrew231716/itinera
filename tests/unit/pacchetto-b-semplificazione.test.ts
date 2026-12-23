@@ -94,8 +94,10 @@ describe("annulla eliminazione posto preferito", () => {
   beforeEach(() => localStorage.clear());
 
   const place = {
+    id: "como-test",
     label: "Como",
     location: { lat: 45.81, lng: 9.08 },
+    source: "manual" as const,
   };
 
   it("elimina e ripristina lo stesso posto con le stesse date", () => {
