@@ -6,9 +6,11 @@ Questo scaffold wrappa l’app Next.js hostata (Vercel) in un WebView nativo e u
 
 ## Prerequisiti
 
-- Node 20+
-- Xcode (iOS) e/o Android Studio
+- Node 22+ (richiesto da Capacitor 8)
+- Xcode 26+ (iOS, deployment target minimo iOS 15) e/o Android Studio Otter 2025.2.1+ (minSdk 24, compile/target SDK 36)
 - URL pubblico HTTPS dell’app (es. `https://itinera.vercel.app`)
+
+> Con Capacitor 8, `npx cap add ios` crea il progetto iOS con Swift Package Manager di default; per il vecchio template CocoaPods usa `npx cap add ios --packagemanager CocoaPods`.
 
 ## Setup una tantum
 

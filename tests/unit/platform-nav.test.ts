@@ -2,6 +2,16 @@
  * @vitest-environment jsdom
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const nativeGeolocation = vi.hoisted(() => ({
+  watchPosition: vi.fn(async () => "native-watch-1"),
+  clearWatch: vi.fn(async () => undefined),
+}));
+
+vi.mock("@capacitor/geolocation", () => ({
+  Geolocation: nativeGeolocation,
+}));
+
 import {
   detectNavPlatform,
   isNativeNavigationAvailable,
@@ -44,5 +54,33 @@ describe("navigation platform", () => {
     expect(watchPosition).toHaveBeenCalled();
     watcher.clear();
     expect(clearWatch).toHaveBeenCalledWith(42);
+  });
+
+  it("uses explicit native GPS timing with Capacitor 8", async () => {
+    (window as Window & { Capacitor?: unknown }).Capacitor = {
+      isNativePlatform: () => true,
+      getPlatform: () => "android",
+    };
+    nativeGeolocation.watchPosition.mockClear();
+    nativeGeolocation.clearWatch.mockClear();
+
+    const watcher = await watchNavigationPosition(vi.fn(), vi.fn());
+
+    // Capacitor 8 applies timeout to watchPosition too, and Android
+    // defaults the update interval to that timeout: the navigation watch
+    // must ask explicitly for about one update per second.
+    expect(nativeGeolocation.watchPosition).toHaveBeenCalledWith(
+      {
+        enableHighAccuracy: true,
+        timeout: 30000,
+        interval: 1000,
+        minimumUpdateInterval: 1000,
+      },
+      expect.any(Function),
+    );
+    watcher.clear();
+    expect(nativeGeolocation.clearWatch).toHaveBeenCalledWith({
+      id: "native-watch-1",
+    });
   });
 });
