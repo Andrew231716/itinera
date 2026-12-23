@@ -55,7 +55,16 @@ export async function watchNavigationPosition(
       const mod = await import("@capacitor/geolocation");
       const Geolocation = mod.Geolocation;
       const id = await Geolocation.watchPosition(
-        { enableHighAccuracy: true, timeout: 15000 },
+        {
+          enableHighAccuracy: true,
+          // Capacitor 8: timeout now also applies to watchPosition on
+          // iOS/Android, and on Android `interval` defaults to the timeout
+          // value. Keep a generous timeout for the first fix while asking
+          // for navigation updates about once per second.
+          timeout: 30000,
+          interval: 1000,
+          minimumUpdateInterval: 1000,
+        },
         (pos, err) => {
           if (err || !pos) {
             onError(err?.message ?? "GPS nativo non disponibile.", false);
