@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/primitives";
 export function PanelResetButton({
   disabled = false,
   onClick,
-  label = "Reset",
+  label = "Azzera",
 }: {
   disabled?: boolean;
   onClick: () => void;

@@ -1,23 +1,20 @@
 "use client";
 
 import {
-  Copy,
+  ArrowLeft,
+  Bookmark,
+  ChevronRight,
   Menu,
+  MessageCircle,
+  RefreshCw,
   Undo2,
   History,
-  Layers3,
-  ListOrdered,
-  Map as MapIcon,
   CircleParking,
   Fuel,
-  Moon,
   Navigation,
   Route,
-  ShieldAlert,
   Sparkles,
   SlidersHorizontal,
-  Settings2,
-  Sun,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -29,7 +26,6 @@ import { useRouteCompute } from "@/hooks/useRouteCompute";
 import { useNavigation } from "@/hooks/useNavigation";
 import { useNavAlerts } from "@/hooks/useNavAlerts";
 import { requestCompassPermission } from "@/hooks/useDeviceHeading";
-import { useTheme } from "@/hooks/useTheme";
 import { useTripStore, type PanelTab } from "@/lib/store/trip-store";
 import {
   formatDistance,
@@ -39,6 +35,12 @@ import {
 import { Button, cn } from "@/components/ui/primitives";
 import { saveDestinationMessage } from "@/lib/storage/data-labels";
 import { TripForm } from "@/components/trip/TripForm";
+import { AppearanceCard } from "@/components/trip/AppearanceCard";
+import {
+  SECTION_HOME_PANEL,
+  sectionForPanel,
+  type MainSection,
+} from "@/lib/navigation-sections";
 const GiroPanel = dynamic(
   () =>
     import("@/components/trip/GiroPanel").then((module) => module.GiroPanel),
@@ -166,19 +168,18 @@ import { VoiceGoControl } from "@/components/trip/VoiceGoControl";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { StatusBanner } from "@/components/status/StatusBanner";
 
-const TABS: Array<{ id: PanelTab; label: string; icon: typeof Route }> = [
-  { id: "itinerary", label: "Itinerario", icon: MapIcon },
-  { id: "giro", label: "Giro", icon: ListOrdered },
-  { id: "preferences", label: "Regole", icon: SlidersHorizontal },
-  { id: "exclusions", label: "Esclusioni", icon: ShieldAlert },
-  { id: "summary", label: "Riepilogo", icon: Layers3 },
-  { id: "navigate", label: "Naviga", icon: Navigation },
-  { id: "parking", label: "Parcheggi", icon: CircleParking },
-  { id: "fuel", label: "Benzinai", icon: Fuel },
-  { id: "saved", label: "Salvati", icon: History },
-  { id: "assistant", label: "Assistente", icon: Sparkles },
-  { id: "setup", label: "Stato servizi", icon: Settings2 },
+const MAIN_NAV: Array<{
+  id: MainSection;
+  label: string;
+  icon: typeof Route;
+}> = [
+  { id: "viaggio", label: "Viaggio", icon: Route },
+  { id: "naviga", label: "Naviga", icon: Navigation },
+  { id: "salvati", label: "Salvati", icon: Bookmark },
+  { id: "altro", label: "Altro", icon: Menu },
 ];
+
+type AltroView = "regole" | "assistente" | "stato";
 
 export function AppShell() {
   const workspace = useTravelWorkspace();
@@ -190,7 +191,8 @@ export function AppShell() {
   const undoTripChange = useTripStore((s) => s.undoTripChange);
   const routeNeedsUpdate = useTripStore((s) => s.routeNeedsUpdate);
   const [saveMessage, setSaveMessage] = useState("");
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [altroOpen, setAltroOpen] = useState<AltroView | null>(null);
+  const ignoreAltroEffect = useRef(false);
   const [visited, setVisited] = useState<PanelTab[]>(["itinerary"]);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const isLandscapeMobile = useMediaQuery(
@@ -216,7 +218,6 @@ export function AppShell() {
   const { computeRoute } = useRouteCompute();
   useNavigation();
   useNavAlerts();
-  const { theme, toggleTheme } = useTheme();
   const hasRoute = routes.length > 0;
   const driving =
     navigation.status === "navigating" ||
@@ -263,17 +264,47 @@ export function AppShell() {
       previous.includes(activePanel) ? previous : [...previous, activePanel],
     );
   }, [activePanel]);
-  const primaryTabs = TABS.filter((tab) =>
-    ["itinerary", "giro", "navigate", "saved"].includes(tab.id),
-  );
-  const extraTabs = TABS.filter(
-    (tab) => !primaryTabs.includes(tab) && tab.id !== "exclusions",
-  );
+  useEffect(() => {
+    if (routes.length > 0 || routeMode === "loading" || routeMode === "error") {
+      setVisited((previous) =>
+        previous.includes("summary") ? previous : [...previous, "summary"],
+      );
+    }
+  }, [routes.length, routeMode]);
+  const section = sectionForPanel(activePanel);
   function openPanel(tab: PanelTab) {
     setActivePanel(tab);
     setMobilePanelOpen(true);
-    setMoreOpen(false);
   }
+  function openSection(next: MainSection) {
+    setMobilePanelOpen(true);
+    if (next === "altro") {
+      ignoreAltroEffect.current = true;
+      setAltroOpen(null);
+      setActivePanel("preferences");
+      return;
+    }
+    setActivePanel(SECTION_HOME_PANEL[next]);
+  }
+  function toggleAltro(view: AltroView, panel: PanelTab) {
+    if (altroOpen === view) {
+      setAltroOpen(null);
+      return;
+    }
+    setAltroOpen(view);
+    setActivePanel(panel);
+    setMobilePanelOpen(true);
+  }
+  useEffect(() => {
+    if (ignoreAltroEffect.current) {
+      ignoreAltroEffect.current = false;
+      return;
+    }
+    if (activePanel === "preferences" || activePanel === "exclusions")
+      setAltroOpen("regole");
+    else if (activePanel === "assistant") setAltroOpen("assistente");
+    else if (activePanel === "setup") setAltroOpen("stato");
+  }, [activePanel]);
   useLayoutEffect(() => {
     if (scrollRef.current)
       scrollRef.current.scrollTop = scrollPositions.current[activePanel] ?? 0;
@@ -295,17 +326,118 @@ export function AppShell() {
           <SavedPanel />
         </>
       ),
-      setup: (
-        <>
-          <SetupPanel />
-          <WorkspaceTools />
-        </>
-      ),
+      setup: <SetupPanel />,
     }),
     [],
   );
   const recentHistory = tripHistory.slice(0, 4);
   const sidePanel = isDesktop || isLandscapeMobile;
+
+  const showSummaryInline =
+    activePanel === "summary" ||
+    (activePanel === "itinerary" &&
+      (hasRoute || routeMode === "loading" || routeMode === "error"));
+  function panelVisible(panel: PanelTab): boolean {
+    if (panel === "summary") return showSummaryInline;
+    if (
+      panel === "preferences" ||
+      panel === "exclusions" ||
+      panel === "assistant" ||
+      panel === "setup"
+    )
+      return false; // vivono in Altro, sotto la fisarmonica
+    return panel === activePanel;
+  }
+  const giroSwitch = (
+    <section className="workspace-card" aria-label="Giro con più tappe">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold text-[var(--ink)]">
+            Giro con più tappe
+          </h3>
+          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+            Un giro che passa da più posti: Itinera li mette in ordine di
+            strada per te.
+          </p>
+          {activePanel === "giro" ? (
+            <p className="mt-2 text-sm font-medium text-[var(--brand-soft-ink)]">
+              Attivo: aggiungi le tappe qui sotto, poi calcola il percorso.
+            </p>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={activePanel === "giro"}
+          aria-label="Giro con più tappe"
+          onClick={() =>
+            openPanel(activePanel === "giro" ? "itinerary" : "giro")
+          }
+          className={cn(
+            "relative mt-1 h-8 w-[52px] shrink-0 rounded-full transition-colors",
+            activePanel === "giro"
+              ? "bg-[var(--brand)]"
+              : "bg-[var(--surface-3)]",
+          )}
+        >
+          <span
+            className={cn(
+              "absolute top-1 left-1 h-6 w-6 rounded-full bg-white shadow transition-transform",
+              activePanel === "giro" && "translate-x-5",
+            )}
+          />
+        </button>
+      </div>
+    </section>
+  );
+  const backToTrip = (
+    <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      className="mb-2"
+      onClick={() => openPanel("itinerary")}
+    >
+      <ArrowLeft className="h-4 w-4" />
+      Torna a Viaggio
+    </Button>
+  );
+  function altroHeader(
+    view: AltroView,
+    panel: PanelTab,
+    title: string,
+    description: string,
+    Icon: typeof SlidersHorizontal,
+  ) {
+    const open = altroOpen === view;
+    return (
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => toggleAltro(view, panel)}
+        className="flex w-full items-center gap-3 py-3 text-left"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-soft-ink)]">
+          <Icon size={20} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-semibold text-[var(--ink)]">
+            {title}
+          </span>
+          <span className="block text-sm text-[var(--ink-muted)]">
+            {description}
+          </span>
+        </span>
+        <ChevronRight
+          size={20}
+          className={cn(
+            "shrink-0 text-[var(--ink-muted)] transition-transform",
+            open && "rotate-90",
+          )}
+        />
+      </button>
+    );
+  }
 
   return (
     <div className="relative flex h-[100dvh] w-full overflow-hidden bg-[var(--mist)]">
@@ -342,12 +474,14 @@ export function AppShell() {
                   "-translate-x-[calc(100%-2.75rem)]",
               )
             : cn(
-                "inset-x-0 bottom-0 max-h-[78dvh] rounded-t-3xl border-t",
+                // Barra in basso sempre visibile: il pannello si restringe
+                // per mostrare più mappa, ma non sparisce mai sotto.
+                "inset-x-0 bottom-0 mx-auto w-full max-w-[720px] rounded-t-3xl border-t transition-[height] duration-300",
                 driving
-                  ? "translate-y-full pointer-events-none"
+                  ? "h-[82dvh] translate-y-full pointer-events-none"
                   : mobilePanelOpen
-                    ? "translate-y-0"
-                    : "translate-y-[calc(100%-11.75rem)]",
+                    ? "h-[82dvh]"
+                    : "h-[46dvh]",
               ),
         )}
       >
@@ -356,7 +490,7 @@ export function AppShell() {
             type="button"
             className="flex w-full flex-col items-center pt-2 pb-1"
             onClick={() => setMobilePanelOpen(!mobilePanelOpen)}
-            aria-label={mobilePanelOpen ? "Chiudi pannello" : "Apri pannello"}
+            aria-label={mobilePanelOpen ? "Mostra più mappa" : "Espandi pannello"}
           >
             <span className="h-1 w-10 rounded-full bg-[var(--surface-3)]" />
           </button>
@@ -381,7 +515,7 @@ export function AppShell() {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--brand)]">
+              <p className="text-[.8rem] font-semibold uppercase tracking-[0.14em] text-[var(--brand)]">
                 Il tuo viaggio, in ordine
               </p>
               <h1
@@ -393,30 +527,12 @@ export function AppShell() {
                 Itinera
               </h1>
               {!isLandscapeMobile ? (
-                <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                  Percorsi su misura, tappe e vincoli reali
+                <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                  Scegli da dove parti e dove vai. Il resto viene dopo.
                 </p>
               ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={toggleTheme}
-                title={theme === "dark" ? "Modalità chiara" : "Modalità scura"}
-                aria-label={
-                  theme === "dark"
-                    ? "Attiva modalità chiara"
-                    : "Attiva modalità scura"
-                }
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )}
-              </Button>
               <Button
                 type="button"
                 size="sm"
@@ -435,58 +551,12 @@ export function AppShell() {
                 }}
                 title="Salva viaggio (prima su questo telefono)"
               >
-                <Copy className="h-3.5 w-3.5" />
+                <Bookmark className="h-3.5 w-3.5" />
                 Salva
               </Button>
             </div>
           </div>
 
-          <nav className="primary-nav" aria-label="Sezioni principali">
-            {primaryTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-current={activePanel === tab.id ? "page" : undefined}
-                onClick={() => openPanel(tab.id)}
-              >
-                <tab.icon size={19} />
-                <span>{tab.label}</span>
-              </button>
-            ))}
-            <button
-              type="button"
-              aria-expanded={moreOpen}
-              aria-controls="itinera-more"
-              aria-current={
-                extraTabs.some((tab) => tab.id === activePanel)
-                  ? "page"
-                  : undefined
-              }
-              onClick={() => setMoreOpen(!moreOpen)}
-            >
-              <Menu size={19} />
-              <span>Altro</span>
-            </button>
-          </nav>
-          {moreOpen && (
-            <nav
-              id="itinera-more"
-              className="more-nav"
-              aria-label="Altre sezioni"
-            >
-              {extraTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-current={activePanel === tab.id ? "page" : undefined}
-                  onClick={() => openPanel(tab.id)}
-                >
-                  <tab.icon size={18} />
-                  {tab.label}
-                </button>
-              ))}
-            </nav>
-          )}
           <div
             className="flex items-center justify-between gap-2 pt-2 text-xs text-[var(--ink-muted)]"
             role="status"
@@ -526,7 +596,7 @@ export function AppShell() {
           {activePanel === "saved" && (
             <p className="mb-3 text-sm text-[var(--ink-muted)]" role="status">
               {workspace.offlineReady
-                ? "App pronta ad aprirsi senza rete. Scarica dal Riepilogo le indicazioni dei percorsi da portare con te."
+                ? "App pronta ad aprirsi senza rete. Scarica da Viaggio le indicazioni dei percorsi da portare con te."
                 : "Preparazione dell’app per l’apertura senza rete…"}
             </p>
           )}
@@ -576,11 +646,132 @@ export function AppShell() {
                 </div>
               </div>
             )}
-          {visited.map((panel) => (
-            <div key={panel} hidden={panel !== activePanel} data-panel={panel}>
-              {panels[panel]}
-            </div>
-          ))}
+          <div hidden={section === "altro"}>
+            {visited
+              .filter(
+                (panel) =>
+                  !(
+                    panel === "preferences" ||
+                    panel === "exclusions" ||
+                    panel === "assistant" ||
+                    panel === "setup"
+                  ),
+              )
+              .map((panel) => (
+                <div key={panel}>
+                  {panel === "giro" &&
+                  (activePanel === "itinerary" || activePanel === "giro")
+                    ? giroSwitch
+                    : null}
+                  {(panel === "parking" || panel === "fuel") &&
+                  activePanel === panel
+                    ? backToTrip
+                    : null}
+                  <div
+                    hidden={!panelVisible(panel)}
+                    data-panel={panel}
+                    id={panel === "summary" ? "scelta-strada" : undefined}
+                  >
+                    {panels[panel]}
+                  </div>
+                  {panel === "summary" &&
+                  activePanel === "itinerary" &&
+                  hasRoute ? (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-[52px]"
+                        onClick={() => openPanel("parking")}
+                      >
+                        <CircleParking className="h-4 w-4" />
+                        Parcheggi all’arrivo
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-[52px]"
+                        onClick={() => openPanel("fuel")}
+                      >
+                        <Fuel className="h-4 w-4" />
+                        Benzinai in strada
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            {activePanel === "itinerary" &&
+            !visited.includes("giro") ? (
+              <>{giroSwitch}</>
+            ) : null}
+            {activePanel === "summary" ? backToTrip : null}
+          </div>
+
+          <div hidden={section !== "altro"}>
+            <h2 className="text-[28px] font-semibold tracking-tight text-[var(--ink)]">
+              Altro
+            </h2>
+            <p className="mb-3 text-[15px] text-[var(--ink-muted)]">
+              Le cose che usi ogni tanto, tutte in un posto solo.
+            </p>
+            <AppearanceCard />
+            <section
+              className="workspace-card divide-y divide-[var(--line)]"
+              aria-label="Altre sezioni"
+            >
+              <div>
+                {altroHeader(
+                  "regole",
+                  "preferences",
+                  "Regole ed esclusioni",
+                  "Strade da evitare e zone da non attraversare",
+                  SlidersHorizontal,
+                )}
+                <div hidden={altroOpen !== "regole"}>
+                  {visited.includes("preferences") ? (
+                    <div data-panel="preferences">{panels.preferences}</div>
+                  ) : null}
+                  {visited.includes("exclusions") || altroOpen === "regole" ? (
+                    <div data-panel="exclusions" className="mt-4">
+                      {panels.exclusions}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+              <div>
+                {altroHeader(
+                  "assistente",
+                  "assistant",
+                  "Assistente",
+                  "Chiedi in parole semplici, ti risponde lui",
+                  MessageCircle,
+                )}
+                <div hidden={altroOpen !== "assistente"}>
+                  {visited.includes("assistant") ? (
+                    <div data-panel="assistant">{panels.assistant}</div>
+                  ) : null}
+                </div>
+              </div>
+              <div>
+                {altroHeader(
+                  "stato",
+                  "setup",
+                  "Stato dei servizi",
+                  "Se mappa, percorsi e assistente funzionano",
+                  RefreshCw,
+                )}
+                <div hidden={altroOpen !== "stato"}>
+                  {visited.includes("setup") ? (
+                    <div data-panel="setup">{panels.setup}</div>
+                  ) : null}
+                </div>
+              </div>
+            </section>
+            <p className="flex items-center gap-2 px-1 text-sm text-[var(--ink-muted)]">
+              <Sparkles size={16} />
+              Da 11 sezioni a 4 voci in basso. Le funzioni restano tutte.
+            </p>
+          </div>
 
           {recentHistory.length > 0 && activePanel === "itinerary" ? (
             <div className="mt-6 border-t border-[var(--line)] pt-4">
@@ -669,27 +860,56 @@ export function AppShell() {
         </div>
 
         {!driving ? (
-          <footer className="shrink-0 border-t border-[var(--line)] bg-[var(--surface)]/90 p-3 lg:p-4">
-            {hasRoute ? (
-              <div className="flex flex-col gap-2">
+          <footer className="shrink-0 border-t border-[var(--line)] bg-[var(--surface)] px-3 pt-2 lg:px-4">
+            {section === "viaggio" ? (
+              hasRoute ? (
+                <div className="mb-2 flex flex-col gap-2">
+                  <Button
+                    type="button"
+                    size="lg"
+                    className="w-full"
+                    onClick={() => {
+                      void requestCompassPermission().finally(() => {
+                        startNavigation();
+                      });
+                    }}
+                  >
+                    <Navigation className="h-5 w-5" />
+                    Avvia la navigazione
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-[50px] w-full"
+                    disabled={
+                      workspace.offline ||
+                      routeMode === "loading" ||
+                      !trip.origin ||
+                      !trip.destination
+                    }
+                    onClick={() => {
+                      void computeRoute();
+                      openPanel("itinerary");
+                      window.setTimeout(() => {
+                        document
+                          .getElementById("scelta-strada")
+                          ?.scrollIntoView({ behavior: "smooth" });
+                      }, 350);
+                    }}
+                  >
+                    <Route className="h-4 w-4" />
+                    {routeMode === "loading"
+                      ? "Calcolo…"
+                      : workspace.offline
+                        ? "Ricalcolo disponibile con Internet"
+                        : "Ricalcola percorso"}
+                  </Button>
+                </div>
+              ) : (
                 <Button
                   type="button"
                   size="lg"
-                  className="w-full"
-                  onClick={() => {
-                    void requestCompassPermission().finally(() => {
-                      startNavigation();
-                    });
-                  }}
-                >
-                  <Navigation className="h-4 w-4" />
-                  Avvia navigazione
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="w-full"
+                  className="mb-2 w-full"
                   disabled={
                     workspace.offline ||
                     routeMode === "loading" ||
@@ -698,39 +918,32 @@ export function AppShell() {
                   }
                   onClick={() => {
                     void computeRoute();
-                    setActivePanel("summary");
-                    setMobilePanelOpen(true);
+                    openPanel("itinerary");
+                    window.setTimeout(() => {
+                      document
+                        .getElementById("scelta-strada")
+                        ?.scrollIntoView({ behavior: "smooth" });
+                    }, 350);
                   }}
                 >
-                  <Route className="h-3.5 w-3.5" />
-                  {routeMode === "loading"
-                    ? "Calcolo…"
-                    : workspace.offline
-                      ? "Ricalcolo disponibile con Internet"
-                      : "Ricalcola percorso"}
+                  <Route className="h-5 w-5" />
+                  {routeMode === "loading" ? "Calcolo…" : "Calcola percorso"}
                 </Button>
-              </div>
-            ) : (
-              <Button
-                type="button"
-                size="lg"
-                className="w-full"
-                disabled={
-                  workspace.offline ||
-                  routeMode === "loading" ||
-                  !trip.origin ||
-                  !trip.destination
-                }
-                onClick={() => {
-                  void computeRoute();
-                  setActivePanel("summary");
-                  setMobilePanelOpen(true);
-                }}
-              >
-                <Route className="h-4 w-4" />
-                {routeMode === "loading" ? "Calcolo…" : "Calcola percorso"}
-              </Button>
-            )}
+              )
+            ) : null}
+            <nav className="bottom-nav" aria-label="Sezioni principali">
+              {MAIN_NAV.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={section === item.id ? "page" : undefined}
+                  onClick={() => openSection(item.id)}
+                >
+                  <item.icon size={25} />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </nav>
           </footer>
         ) : null}
       </aside>

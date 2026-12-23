@@ -54,13 +54,13 @@ export function TravelRulesPanel() {
   return (
     <div className="space-y-3">
       <SectionTitle
-        title="Regole del viaggio"
-        subtitle="Cosa deve restare vero fino a destinazione"
+        title="Strade da evitare"
+        subtitle="Valgono dal prossimo calcolo"
         action={
           <PanelResetButton
             disabled={!prefsDirty}
             onClick={resetPreferences}
-            label="Reset"
+            label="Azzera"
           />
         }
       />

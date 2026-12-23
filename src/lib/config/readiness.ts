@@ -9,7 +9,6 @@ import {
   hasAnyAssistantKey,
   resolveMapsMode,
   resolveRoutingMode,
-  GEMINI_ENABLE_API_URL,
 } from "@/lib/config/env";
 import { isOpenAiFallbackEnabled } from "@/lib/ai/openai-guard";
 
@@ -35,7 +34,6 @@ export function getLiveReadiness(): {
   const hasGemini = Boolean(getGeminiKey());
   const hasDedicatedGemini =
     geminiSource === "gemini" || geminiSource === "google_ai";
-  const hasAssistant = hasAnyAssistantKey();
   const hasSupabase = Boolean(getSupabaseConfig());
 
   const geminiStatus: ServiceReadiness["status"] = !hasGemini
@@ -45,33 +43,31 @@ export function getLiveReadiness(): {
       : "partial";
 
   const geminiMessage = !hasGemini
-    ? "Opzionale e gratuito. Con la chiave Maps server già impostata basta abilitare Generative Language API (nessuna nuova chiave)."
-    : hasDedicatedGemini
-      ? "Chiave Gemini dedicata presente. Preferito di default (tier gratuito)."
-      : "Usa la stessa GOOGLE_MAPS_API_KEY. Se il probe Gemini dice «blocked»: aggiungi Generative Language API alle API restrictions della chiave server.";
+    ? "Facoltativo e gratuito: risponde alle domande in parole semplici."
+    : "Gratuito: risponde alle domande in parole semplici.";
 
   const services: ServiceReadiness[] = [
     {
       id: "google_server",
-      label: "Google Places + Routes (server)",
+      label: "Calcolo dei percorsi",
       status: hasServerKey ? "ready" : "missing",
       message: hasServerKey
-        ? "Chiave server presente. Routing e Places live disponibili."
-        : "Manca GOOGLE_MAPS_API_KEY. Senza di essa Places/Routes restano in demo.",
+        ? "Cerca i luoghi e calcola le strade con il traffico di adesso."
+        : "Senza questo servizio i percorsi veri non si calcolano.",
       envVars: ["GOOGLE_MAPS_API_KEY"],
     },
     {
       id: "google_browser",
-      label: "Google Maps JavaScript (browser)",
+      label: "Mappa",
       status: hasBrowserKey ? "ready" : "missing",
       message: hasBrowserKey
-        ? "Chiave browser presente. Mappa interattiva disponibile."
-        : "Manca NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY. Verrà usata la mappa illustrativa.",
+        ? "La mappa si carica e si muove con le dita."
+        : "La mappa vera non è attiva: vedi solo uno schema.",
       envVars: ["NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY"],
     },
     {
       id: "gemini",
-      label: "Assistente Gemini (gratuito)",
+      label: "Assistente",
       status: geminiStatus,
       message: geminiMessage,
       envVars: hasDedicatedGemini
@@ -80,53 +76,29 @@ export function getLiveReadiness(): {
     },
     {
       id: "openai",
-      label: "Assistente OpenAI (a pagamento)",
+      label: "Assistente a pagamento",
       status: hasOpenAi && isOpenAiFallbackEnabled() ? "ready" : "optional",
       message:
         hasOpenAi && isOpenAiFallbackEnabled()
-          ? "Fallback a pagamento acceso (OPENAI_FALLBACK_ENABLED=1), con tetto giornaliero basso."
-          : "Spento di default: l’assistente usa solo Gemini gratuito. Per accenderlo serve OPENAI_FALLBACK_ENABLED=1.",
+          ? "Acceso, con un tetto giornaliero basso per non spendere troppo."
+          : "Spento di default: l’assistente usa solo quello gratuito. Nessun costo a sorpresa.",
       envVars: ["OPENAI_API_KEY", "OPENAI_FALLBACK_ENABLED"],
     },
     {
       id: "supabase",
-      label: "Supabase (persistenza cloud)",
+      label: "Cloud senza account",
       status: hasSupabase ? "ready" : "optional",
       message: hasSupabase
-        ? "Supabase configurato. Esegui la migration SQL se non già applicata."
-        : "Opzionale. Senza di esso resta solo localStorage.",
+        ? "Copia dei viaggi sul cloud, legata a questo telefono."
+        : "Non attivo: i dati restano solo su questo telefono.",
       envVars: ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"],
     },
   ];
 
   const nextSteps: string[] = [];
-  if (!hasServerKey) {
+  if (!hasServerKey || !hasBrowserKey) {
     nextSteps.push(
-      "Crea una API key Google Cloud (Places API New + Routes API) e impostala in GOOGLE_MAPS_API_KEY.",
-    );
-  }
-  if (!hasBrowserKey) {
-    nextSteps.push(
-      "Crea una API key browser con restrizione HTTP referrer e impostala in NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY.",
-    );
-  }
-  if (hasServerKey && !hasDedicatedGemini) {
-    nextSteps.push(
-      `Assistente gratis senza nuova chiave: abilita Generative Language API → ${GEMINI_ENABLE_API_URL} — poi, se la chiave server ha «API restrictions», aggiungi Generative Language API all’elenco. Login Google nell’app NON serve e non sblocca Gemini da solo.`,
-    );
-  } else if (!hasAssistant) {
-    nextSteps.push(
-      "Per l’assistente: abilita Generative Language sul progetto Maps oppure imposta GEMINI_API_KEY / OPENAI_API_KEY.",
-    );
-  }
-  if (!hasSupabase) {
-    nextSteps.push(
-      "Per cloud share/sync: crea progetto Supabase, applica supabase/migrations/001_itinera_trips.sql, imposta URL e anon key.",
-    );
-  }
-  if (hasServerKey && hasBrowserKey) {
-    nextSteps.push(
-      "Riavvia `npm run dev` dopo aver salvato .env.local, poi testa un percorso reale (es. Milano → Roma).",
+      "Mappa o calcolo percorsi non attivi: in Stato dei servizi vedi cosa manca.",
     );
   }
 

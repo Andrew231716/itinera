@@ -31,7 +31,7 @@ export function describePreferenceStatuses(
       enabled: preferences.avoidTolls,
       status: preferences.avoidTolls ? "preferential" : "engine_direct",
       explanation: preferences.avoidTolls
-        ? "Inviato a Google come routeModifiers.avoidTolls: indicazione preferenziale, non garanzia assoluta."
+        ? "Chiesto al calcolo: di solito evita i pedaggi, ma non è una garanzia assoluta."
         : "Disattivato.",
     },
     {
@@ -41,7 +41,7 @@ export function describePreferenceStatuses(
       enabled: preferences.avoidHighways,
       status: preferences.avoidHighways ? "preferential" : "engine_direct",
       explanation: preferences.avoidHighways
-        ? "Inviato come avoidHighways: preferenziale lato motore."
+        ? "Chiesto al calcolo: di solito evita le autostrade, ma non è una garanzia assoluta."
         : "Disattivato.",
     },
     {
@@ -51,7 +51,7 @@ export function describePreferenceStatuses(
       enabled: preferences.avoidFerries,
       status: preferences.avoidFerries ? "preferential" : "engine_direct",
       explanation: preferences.avoidFerries
-        ? "Inviato come avoidFerries: preferenziale lato motore."
+        ? "Chiesto al calcolo: di solito evita i traghetti, ma non è una garanzia assoluta."
         : "Disattivato.",
     },
     {
@@ -61,7 +61,7 @@ export function describePreferenceStatuses(
       enabled: preferences.avoidTunnels,
       status: preferences.avoidTunnels ? "unsupported" : "unsupported",
       explanation:
-        "Non supportato nativamente da Google Routes. Resta soft e non applicato dal motore.",
+        "Il calcolo non sa evitarli da solo: questa preferenza non viene applicata.",
     },
     {
       key: "preferFastest",
@@ -70,7 +70,7 @@ export function describePreferenceStatuses(
       enabled: preferences.preferFastest,
       status: preferences.preferFastest ? "preferential" : "preferential",
       explanation: preferences.preferFastest
-        ? "Mappato su TRAFFIC_AWARE_OPTIMAL (euristica del motore)."
+        ? "Calcolato tenendo conto del traffico di adesso."
         : "Disattivato.",
     },
     {
@@ -80,7 +80,7 @@ export function describePreferenceStatuses(
       enabled: preferences.preferShortest,
       status: preferences.preferShortest ? "preferential" : "preferential",
       explanation: preferences.preferShortest
-        ? "Richiesto come percorso di riferimento FUEL_EFFICIENT (eco/efficiente), non distanza minima garantita."
+        ? "Chiesto un percorso che consuma meno: non è sempre il più corto."
         : "Disattivato.",
     },
     {
@@ -90,7 +90,7 @@ export function describePreferenceStatuses(
       enabled: preferences.preferScenic,
       status: "unsupported",
       explanation:
-        "Nessun flag nativo Routes API. Preferenza soft non applicabile automaticamente.",
+        "Il calcolo non sa scegliere strade panoramiche da solo.",
     },
     {
       key: "maxExtraMinutes",
@@ -100,7 +100,7 @@ export function describePreferenceStatuses(
       status: preferences.maxExtraMinutes != null ? "post_verified" : "unverifiable",
       explanation:
         preferences.maxExtraMinutes != null
-          ? `Filtra le alternative oltre +${preferences.maxExtraMinutes} min rispetto al riferimento.`
+          ? `Scarta le strade più lente di ${preferences.maxExtraMinutes} minuti rispetto alla più veloce.`
           : "Nessun limite impostato.",
     },
   ];

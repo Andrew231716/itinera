@@ -21,26 +21,26 @@ export function StatusBanner() {
       aria-live="polite"
     >
       {(mapsMode === "demo" || routeMode === "demo") && (
-        <Badge tone="demo">Modalità demo</Badge>
+        <Badge tone="demo">Mappa di esempio</Badge>
       )}
       {mapsMode === "live" && routeMode !== "demo" && (
-        <Badge tone="ok">Maps live</Badge>
+        <Badge tone="ok">Mappa attiva</Badge>
       )}
       {routeMode === "loading" && <Badge tone="brand">Calcolo in corso</Badge>}
       {routeMode === "error" && <Badge tone="warn">Errore temporaneo</Badge>}
       {routeMode === "idle" && !trip.origin && (
-        <Badge>Configura partenza</Badge>
+        <Badge>Scegli la partenza</Badge>
       )}
       {routeMode === "live" && routes.length === 0 && (
         <Badge tone="warn">Nessun percorso</Badge>
       )}
       {routeMode === "live" && selected?.isConformant === false && (
-        <Badge tone="warn">Vincolo violato</Badge>
+        <Badge tone="warn">Zona da evitare non rispettata</Badge>
       )}
       {routeMode === "live" &&
         selected?.unverifiableConstraints &&
         selected.unverifiableConstraints.length > 0 && (
-          <Badge tone="demo">Vincolo non verificabile</Badge>
+          <Badge tone="demo">Zona da evitare da controllare</Badge>
         )}
       {routeMode === "live" && selected?.isConformant === true && (
         <Badge tone="ok">Percorso disponibile</Badge>

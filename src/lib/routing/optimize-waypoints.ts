@@ -24,7 +24,7 @@ export function resolveOptimizeWaypointRouting(params: {
   ) {
     routingPreference = "TRAFFIC_AWARE";
     limitations.push(
-      "Ottimizzazione tappe: Google non supporta TRAFFIC_AWARE_OPTIMAL — calcolo con TRAFFIC_AWARE.",
+      "Ordine delle tappe ottimizzato tenendo conto del traffico.",
     );
   }
 

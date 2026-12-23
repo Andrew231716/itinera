@@ -48,22 +48,20 @@ export function NavigatorPanel() {
   return (
     <div className="space-y-4">
       <SectionTitle
-        title="Navigazione"
-        subtitle="Guidato Itinera: segue il percorso calcolato (esclusioni incluse)"
+        title="Naviga"
+        subtitle="Indicazioni grandi, una alla volta, sul percorso scelto"
         action={
           <PanelResetButton
             disabled={!active}
             onClick={stopNavigation}
-            label="Reset"
+            label="Azzera"
           />
         }
       />
 
       {!selected ? (
         <EmptyHint>
-          Calcola prima un percorso dal tab Riepilogo, poi avvia la navigazione
-          qui. Le esclusioni restano quelle di Itinera — non dipendono da Google
-          Maps.
+          Calcola prima un percorso in Viaggio, poi avvia la navigazione qui.
         </EmptyHint>
       ) : (
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--ink-muted)]">
@@ -74,7 +72,7 @@ export function NavigatorPanel() {
           {formatDuration(selected.durationSeconds)}
           {selected.isConformant === false ? (
             <span className="mt-1 block text-amber-800">
-              Attenzione: questo percorso non rispetta tutte le esclusioni hard.
+              Attenzione: questo percorso non rispetta tutte le zone da evitare obbligatorie.
             </span>
           ) : selected.isConformant ? (
             <span className="mt-1 block text-emerald-800">
@@ -88,6 +86,8 @@ export function NavigatorPanel() {
         {!active ? (
           <Button
             type="button"
+            size="lg"
+            className="w-full"
             disabled={!selected}
             onClick={() => {
               void requestCompassPermission().finally(() => {
@@ -96,10 +96,10 @@ export function NavigatorPanel() {
             }}
           >
             <Navigation className="h-4 w-4" />
-            Avvia navigazione
+            Avvia la navigazione
           </Button>
         ) : (
-          <Button type="button" variant="secondary" onClick={() => stopNavigation()}>
+          <Button type="button" size="lg" variant="danger" className="w-full border-2 border-[var(--danger)]" onClick={() => stopNavigation()}>
             <X className="h-4 w-4" />
             Termina
           </Button>
@@ -115,7 +115,7 @@ export function NavigatorPanel() {
           ) : (
             <VolumeX className="h-3.5 w-3.5" />
           )}
-          {navigation.voiceEnabled ? "Voce on" : "Voce off"}
+          {navigation.voiceEnabled ? "Voce attiva" : "Voce spenta"}
         </Button>
         <Button
           type="button"
@@ -140,18 +140,18 @@ export function NavigatorPanel() {
 
       {navigation.status === "arrived" ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-950">
-          Sei arrivato a destinazione.
+          Sei arrivato.
         </div>
       ) : null}
 
       {navigation.status === "off_route" ? (
         <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
           <p>
-            Fuori percorso (
+            Fuori strada (
             {progress
               ? formatDistance(progress.crossTrackMeters)
               : "—"}{" "}
-            dalla linea Itinera).
+            dalla strada scelta).
           </p>
           <Button
             type="button"
@@ -161,32 +161,32 @@ export function NavigatorPanel() {
           >
             {recalcBusy
               ? "Ricalcolo…"
-              : "Ricalcola da qui (con esclusioni)"}
+              : "Ricalcola da qui"}
           </Button>
         </div>
       ) : null}
 
       {active && next ? (
-        <div className="space-y-3 rounded-2xl border border-[var(--brand)]/30 bg-[var(--brand-soft)]/40 p-4">
+        <div className="space-y-3 rounded-[20px] bg-[var(--brand)] p-5 text-[var(--brand-ink)]">
           <div className="flex items-center justify-between gap-2">
             <Badge tone="brand">Prossima manovra</Badge>
-            <span className="text-sm font-semibold text-[var(--ink)]">
-              {formatDistance(progress?.metersToNextManeuver ?? 0)}
+            <span className="text-[15px] font-semibold">
+              Tra {formatDistance(progress?.metersToNextManeuver ?? 0)}
             </span>
           </div>
-          <p className="font-[family-name:var(--font-display)] text-xl leading-snug text-[var(--ink)]">
+          <p className="text-[25px] font-bold leading-snug">
             {next.instruction}
           </p>
-          <div className="grid grid-cols-2 gap-2 text-xs text-[var(--ink-muted)]">
+          <div className="grid grid-cols-3 gap-2 text-sm">
             <div>
-              Rimanenti:{" "}
-              <span className="font-semibold text-[var(--ink)]">
+              Da fare:{" "}
+              <span className="block text-[19px] font-bold">
                 {formatDistance(progress?.remainingMeters ?? 0)}
               </span>
             </div>
             <div>
-              Tempo:{" "}
-              <span className="font-semibold text-[var(--ink)]">
+              Manca:{" "}
+              <span className="block text-[19px] font-bold">
                 {formatDuration(progress?.remainingSeconds ?? 0)}
               </span>
             </div>
@@ -209,28 +209,25 @@ export function NavigatorPanel() {
           <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1">
             <Sun className="h-3 w-3" />
             {navigation.wakeLockMode === "wake-lock"
-              ? "Schermo acceso (Wake Lock)"
+              ? "Schermo acceso"
               : navigation.wakeLockMode === "audio-fallback"
-                ? "Keepalive audio (no Wake Lock)"
+                ? "Schermo acceso con audio"
                 : navigation.wakeLockMode === "unsupported"
-                  ? "Wake Lock non supportato"
-                  : "Wake Lock…"}
+                  ? "Schermo sempre acceso non disponibile"
+                  : "Schermo acceso…"}
           </span>
           <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1">
             <Smartphone className="h-3 w-3" />
             {navigation.platform === "capacitor"
-              ? "App nativa (GPS background)"
-              : "PWA / browser"}
+              ? "App sul telefono"
+              : "App web"}
           </span>
         </div>
       ) : null}
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-        Navigatore guidato: polyline Itinera, limite velocità e segnalazioni
-        (autovelox, semafori, controlli, lavori) da OpenStreetMap lungo il
-        percorso. In PWA lo schermo resta acceso con Wake Lock; GPS in
-        background richiede l&apos;app Capacitor (vedi MOBILE_APP.md). Dati
-        mappa © OpenStreetMap contributors.
+Guida sulla strada scelta, con limite di velocità e segnalazioni
+        lungo il percorso. Lo schermo resta acceso mentre guidi.
       </div>
 
       {!active ? (

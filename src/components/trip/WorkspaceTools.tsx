@@ -112,13 +112,13 @@ export function WorkspaceTools() {
   }
   return (
     <section
-      className="workspace-card space-y-3"
+      className="workspace-card space-y-3 border-2 !border-[var(--brand)]"
       aria-label="Copia di sicurezza e sincronizzazione"
     >
-      <h3 className="font-semibold">Copia di sicurezza</h3>
+      <div className="flex items-center justify-between gap-2"><h3 className="text-[19px] font-semibold">Copia di sicurezza</h3><span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[.78rem] font-semibold text-[var(--brand-soft-ink)]">Consigliata</span></div>
       <p className="text-sm text-[var(--ink-muted)]">
         Salva viaggi, giri, cronologia, posti preferiti e profili in un file
-        personale. Su iPhone tocca «Esporta copia di sicurezza», poi «Salva
+        personale. Su iPhone tocca «Salva la copia su File», poi «Salva
         su File» e scegli iCloud Drive: ritroverai il file nell’app File.
         È l’unico modo sicuro per non perdere i dati se cambi telefono o
         cancelli i dati del sito: non rimuovere mai l’app dalla schermata
@@ -142,7 +142,7 @@ export function WorkspaceTools() {
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void exportBackup()}>
           <Download size={16} />
-          Esporta copia di sicurezza
+          Salva la copia su File
         </Button>
         <Button
           variant="outline"

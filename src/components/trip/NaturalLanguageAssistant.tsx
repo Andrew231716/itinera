@@ -186,12 +186,12 @@ export function NaturalLanguageAssistant() {
     <div className="space-y-4">
       <SectionTitle
         title="Assistente"
-        subtitle="Testo o microfono flottante: «Portami in Via…» usa GPS e calcola i percorsi"
+        subtitle="Chiedi in parole semplici: ti risponde lui"
         action={
           <PanelResetButton
             disabled={loading || (!utterance.trim() && !result && !pending)}
             onClick={handleReset}
-            label="Reset"
+            label="Azzera"
           />
         }
       />
@@ -309,7 +309,7 @@ export function NaturalLanguageAssistant() {
               </li>
             ))}
             {pending.preview.exclusions?.map((e) => (
-              <li key={e.label}>Esclusione hard: {e.label}</li>
+              <li key={e.label}>Zona da evitare: {e.label}</li>
             ))}
             {pending.preview.parkingSearch ? (
               <li>
