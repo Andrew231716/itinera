@@ -1,7 +1,22 @@
-# Itinera — Intelligent Route Planner
+# Itinera — Percorsi e tappe
 
-Pianificatore di viaggi con tappe multiple, preferenze stradali, esclusioni geografiche,
-condivisione Google Maps, persistenza locale/Supabase e assistente in linguaggio naturale.
+Pianificatore e navigatore stradale: percorso con tappe, preferenze ed
+esclusioni, parcheggi e benzinai, viaggi salvati con copia di sicurezza,
+condivisione con scadenza e assistente in linguaggio naturale.
+
+Produzione: https://itinera-psi.vercel.app
+
+## Come è fatta l'app (stato reale)
+
+Quattro voci in basso: **Viaggio** (mappa, partenza/arrivo, giro con più
+tappe, alternative con tempo/km/pedaggi, parcheggi e benzinai dopo il
+calcolo, riepilogo e condivisione), **Naviga** (manovre grandi, segnalazioni),
+**Salvati** (copia di sicurezza in evidenza, «Dove sono i tuoi dati»:
+Solo questo telefono / Cloud senza account, viaggi e posti preferiti) e
+**Altro** (Aspetto Chiaro/Scuro/Automatico, Regole ed esclusioni insieme,
+Assistente, Stato dei servizi). Mappa, ricerca luogo e calcolo percorso
+sono live con le chiavi Google configurate; senza chiavi l'app resta in
+modalità demo dichiarata e non inventa percorsi.
 
 ## Installazione e avvio
 
@@ -31,7 +46,7 @@ Checklist breve: `GO_LIVE.txt` · template env: `.env.example`
 
 | Variabile | Ambito | Scopo |
 |-----------|--------|--------|
-| `GOOGLE_MAPS_API_KEY` | server | Places + Routes (segreta) |
+| `GOOGLE_MAPS_API_KEY` | server | Places + Routes + Geocoding (segreta) |
 | `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` | browser | Maps JavaScript API (restringi per HTTP referrer) |
 | `GEMINI_API_KEY` | server | Assistente NL gratuito (preferito) |
 | `GEMINI_MODEL` | server | Default `gemini-3.6-flash` |
@@ -50,10 +65,25 @@ Checklist breve: `GO_LIVE.txt` · template env: `.env.example`
 ## Configurazione Google Maps
 
 1. Crea un progetto Google Cloud con billing.
-2. Abilita Maps JavaScript API, Places API (New), Routes API.
-3. Crea una chiave **server** (IP / nessuna restrizione browser) → `GOOGLE_MAPS_API_KEY`.
-4. Crea una chiave **browser** con restrizione referrer → `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`.
-5. Senza chiavi l’app resta in **modalità demo** e non inventa percorsi.
+2. Abilita Maps JavaScript API, Places API (New), Routes API e Geocoding API.
+3. Crea una chiave **server** dedicata (`itinera-server`), limitata a
+   Places, Routes e Geocoding → `GOOGLE_MAPS_API_KEY`. Niente restrizione
+   IP: il backend serverless non ha IP fissi; la protezione è il freno
+   anti-abuso dell'app più le quote giornaliere.
+4. Crea una chiave **browser** dedicata (`itinera-browser`), solo Maps
+   JavaScript API e con restrizione referrer ai domini dell'app
+   (produzione, alias Vercel, localhost) →
+   `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`.
+5. Quote giornaliere prudenti consigliate (già applicate in produzione):
+   Maps JavaScript 300 caricamenti/giorno, Places/Routes/Geocoding
+   150 richieste/giorno. Budget Google Cloud con avvisi email a 1/5/10 €
+   (sono avvisi, non un blocco automatico della spesa).
+6. La ricerca luoghi consuma poca quota: Google viene chiamato solo da
+   3 caratteri dopo una breve pausa, posti salvati e recenti compaiono
+   senza chiamate, e la stessa ricerca ripetuta entro 60 secondi riusa
+   la risposta tenuta solo in memoria di sessione (mai su disco, come
+   richiedono i termini Google Maps Platform per i contenuti Places).
+7. Senza chiavi l’app resta in **modalità demo** e non inventa percorsi.
 
 ## Configurazione Supabase
 
@@ -66,11 +96,16 @@ Checklist breve: `GO_LIVE.txt` · template env: `.env.example`
 
 ## Configurazione assistente IA
 
-1. **Senza nuova chiave (consigliato):** con `GOOGLE_MAPS_API_KEY` già impostata, abilita [Generative Language API](https://console.developers.google.com/apis/api/generativelanguage.googleapis.com/overview?project=itinera-509522) sul progetto Maps. Se la chiave ha API restrictions, aggiungi quella API all’elenco. Login Google nell’app **non** sblocca Gemini da solo.
-2. **Opzionale dedicato:** `GEMINI_API_KEY` da [AI Studio](https://aistudio.google.com/apikey).
-3. **Fallback a pagamento spento di default:** la sola `OPENAI_API_KEY` non basta; per accenderlo serve `OPENAI_FALLBACK_ENABLED=1`, con tetto giornaliero `OPENAI_DAILY_LIMIT` (default 20).
-4. Di default l'assistente usa solo Gemini gratuito; se Gemini fallisce mostra un messaggio semplice, senza costi a sorpresa.
-5. `/api/assistant/parse` usa output strutturato JSON; le località solo via Places; conferma UI prima dello store.
+1. **Gemini dedicato (consigliato):** `GEMINI_API_KEY` da
+   [AI Studio](https://aistudio.google.com/apikey), chiave separata da
+   quelle Maps: non riusare la chiave Maps per Gemini.
+2. **Fallback a pagamento spento di default:** la sola `OPENAI_API_KEY`
+   non basta; per accenderlo serve `OPENAI_FALLBACK_ENABLED=1`, con tetto
+   giornaliero `OPENAI_DAILY_LIMIT` (default 20, max 100).
+3. Di default l'assistente usa solo Gemini gratuito; se Gemini fallisce
+   mostra un messaggio semplice, senza costi a sorpresa.
+4. `/api/assistant/parse` usa output strutturato JSON; le località solo
+   via Places; conferma UI prima dello store.
 
 ## Modalità demo
 
@@ -116,7 +151,7 @@ Valutazione sintetica: ORS adatto a `avoid_polygons`; GraphHopper forte su custo
 |--------------|--------|
 | UI + tappe + DnD + mappa | Operativa |
 | Posizione attuale (GPS) | Operativa (permesso browser + HTTPS) |
-| Places / Routes live | Richiede config Google |
+| Mappa / ricerca luogo / percorso live | Operativi in produzione |
 | Places / Routes demo | Operativa senza chiavi |
 | Preferenze + stati | Operativa |
 | Esclusioni + verifica geometrica | Operativa |
@@ -126,9 +161,9 @@ Valutazione sintetica: ORS adatto a `avoid_polygons`; GraphHopper forte su custo
 | Monitora traffico sul percorso | Operativa (ritardo live vs statico Google) |
 | Apri Maps sul percorso Itinera scelto | Operativa (waypoints geometria) |
 | Share nativo / link pubblico locale | Operativa |
-| Share cloud Supabase | Richiede config + migration |
+| Share cloud Supabase | Operativa (link con scadenza e annulla) |
 | Persistenza locale | Operativa |
-| Persistenza Supabase hybrid | Richiede config |
+| Persistenza Supabase hybrid | Operativa (cloud senza account, legato al telefono) |
 | Assistente NL + conferma | Gemini gratuito; OpenAI solo se acceso esplicitamente |
 | Motore ORS completo | Non implementato (solo adapter) |
 | Auth completa multi-utente UI | Non implementata (RLS predisposta) |
@@ -148,9 +183,12 @@ npm test
 
 I test usano solo mock/locali: geometria, vincoli, maps links, schema assistant, repository locale. Non chiamano API a pagamento.
 
-La CI GitHub (`.github/workflows/ci.yml`) esegue lint, test e build a ogni
-pull request, con variabili fittizie (nessun segreto), più un audit
-dipendenze non bloccante.
+La CI GitHub **non è ancora attiva**: il contenuto pronto di
+`.github/workflows/ci.yml` (lint, test e build a ogni pull request con
+variabili fittizie, più audit dipendenze non bloccante) è nella
+descrizione della PR #66 e va incollato a mano su `main`
+(Add file → Create new file → quel percorso → incolla → Commit),
+perché il connettore usato per le PR non può scrivere file workflow.
 
 ## Sicurezza e costi API
 
@@ -170,4 +208,4 @@ Configura le env sul host. Non committare `.env.local`.
 
 ## Brand
 
-Itinera · teal `#2C5F7C` · accent `#D4A017` · mist · Fraunces + Manrope.
+Itinera · verde petrolio · menta in Scuro · oro `#D4A017` solo accenti · Fraunces + Manrope.

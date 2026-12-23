@@ -123,5 +123,6 @@ export interface PlaceSuggestion {
   secondaryText?: string;
   fullText: string;
   location?: LatLng;
-  source: "google" | "demo";
+  /** "saved": posto salvato/recente già sul telefono, coordinate già note. */
+  source: "google" | "demo" | "saved";
 }

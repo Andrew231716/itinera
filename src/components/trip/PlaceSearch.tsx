@@ -172,6 +172,16 @@ export function PlaceSearch({
         <p className="mt-1.5 text-xs text-red-600">{gpsError ?? error}</p>
       ) : null}
 
+      {open &&
+      suggestions.length === 0 &&
+      query.trim().length > 0 &&
+      query.trim().length < 3 &&
+      !value ? (
+        <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
+          Scrivi almeno 3 lettere per cercare un luogo nuovo.
+        </p>
+      ) : null}
+
       {open && suggestions.length > 0 ? (
         <ul
           id={listId}
