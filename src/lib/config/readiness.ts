@@ -11,7 +11,7 @@ import {
   resolveRoutingMode,
   GEMINI_ENABLE_API_URL,
 } from "@/lib/config/env";
-import { listRoutingEngines } from "@/lib/routing/engines/types";
+import { isOpenAiFallbackEnabled } from "@/lib/ai/openai-guard";
 
 export type ServiceReadiness = {
   id: string;
@@ -80,12 +80,13 @@ export function getLiveReadiness(): {
     },
     {
       id: "openai",
-      label: "Assistente OpenAI",
-      status: hasOpenAi ? "ready" : "optional",
-      message: hasOpenAi
-        ? "OPENAI_API_KEY presente. Usato come fallback se Gemini fallisce."
-        : "Opzionale. Fallback a pagamento se Gemini non è configurato/disponibile.",
-      envVars: ["OPENAI_API_KEY"],
+      label: "Assistente OpenAI (a pagamento)",
+      status: hasOpenAi && isOpenAiFallbackEnabled() ? "ready" : "optional",
+      message:
+        hasOpenAi && isOpenAiFallbackEnabled()
+          ? "Fallback a pagamento acceso (OPENAI_FALLBACK_ENABLED=1), con tetto giornaliero basso."
+          : "Spento di default: l’assistente usa solo Gemini gratuito. Per accenderlo serve OPENAI_FALLBACK_ENABLED=1.",
+      envVars: ["OPENAI_API_KEY", "OPENAI_FALLBACK_ENABLED"],
     },
     {
       id: "supabase",
@@ -139,6 +140,10 @@ export function getLiveReadiness(): {
 }
 
 export function getPublicConfigPayload() {
+  // Payload pubblico: solo ciò che serve all'app per disegnare mappa e
+  // funzioni. Niente nomi di variabili, passi di configurazione o dettagli
+  // sui servizi: quelli li mostra Stato servizi tramite /api/health
+  // (solo richieste same-origin).
   const readiness = getLiveReadiness();
   const browserKey = getBrowserGoogleMapsKey() ?? null;
   const mapId = getBrowserGoogleMapsMapId() ?? null;
@@ -149,26 +154,15 @@ export function getPublicConfigPayload() {
     routingMode: readiness.routingMode,
     browserKey,
     mapId,
-    hasServerKey,
     isLiveCapable: readiness.isLiveCapable,
     features: {
       places: hasServerKey || readiness.mapsMode === "demo",
       routing: hasServerKey || readiness.routingMode === "demo",
       mapDisplay: Boolean(browserKey),
       supabase: Boolean(getSupabaseConfig()),
-      openai: Boolean(getOpenAiKey()),
+      openai: Boolean(getOpenAiKey()) && isOpenAiFallbackEnabled(),
       gemini: Boolean(getGeminiKey()),
       assistant: hasAnyAssistantKey(),
     },
-    readiness: {
-      services: readiness.services,
-      nextSteps: readiness.nextSteps,
-    },
-    engines: listRoutingEngines().map((e) => ({
-      id: e.id,
-      displayName: e.displayName,
-      supportsNativeAvoidAreas: e.supportsNativeAvoidAreas,
-      maxIntermediates: e.maxIntermediates,
-    })),
   };
 }

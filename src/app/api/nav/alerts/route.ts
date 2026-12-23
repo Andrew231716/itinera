@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardApiRequest } from "@/lib/server/api-guard";
 import type { LatLng } from "@/lib/types/trip";
 import {
   bboxFromPoints,
@@ -13,7 +14,11 @@ function isLatLng(v: unknown): v is LatLng {
     !!v &&
     typeof v === "object" &&
     typeof (v as LatLng).lat === "number" &&
-    typeof (v as LatLng).lng === "number"
+    typeof (v as LatLng).lng === "number" &&
+    Number.isFinite((v as LatLng).lat) &&
+    Number.isFinite((v as LatLng).lng) &&
+    Math.abs((v as LatLng).lat) <= 90 &&
+    Math.abs((v as LatLng).lng) <= 180
   );
 }
 
@@ -38,6 +43,8 @@ function splitBbox(
 
 export async function POST(req: Request) {
   try {
+    const blocked = guardApiRequest(req, { name: "nav-alerts", limit: 20 });
+    if (blocked) return blocked;
     const body = (await req.json()) as { path?: unknown };
     const path = Array.isArray(body.path)
       ? body.path.filter(isLatLng).slice(0, 800)

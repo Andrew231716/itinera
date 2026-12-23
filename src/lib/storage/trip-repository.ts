@@ -1,5 +1,6 @@
 import { tripSchema } from "@/lib/storage/data-validation";
-import { updateSyncState } from "@/lib/storage/sync-state";
+import { getSyncState, updateSyncState } from "@/lib/storage/sync-state";
+import type { SaveDestination } from "@/lib/storage/data-labels";
 import type { TripDraft } from "@/lib/types/trip";
 import {
   createBrowserSupabaseClient,
@@ -22,6 +23,9 @@ export interface TripRepository {
   list(): Promise<TripDraft[]>;
   get(id: string): Promise<TripDraft | null>;
   save(trip: TripDraft): Promise<TripDraft>;
+  saveDetailed?(
+    trip: TripDraft,
+  ): Promise<{ trip: TripDraft; destination: SaveDestination }>;
   duplicate(id: string): Promise<TripDraft | null>;
   remove(id: string): Promise<void>;
   createShare?(tripId: string, expiresAt?: string | null): Promise<ShareRecord>;
@@ -260,7 +264,7 @@ export class SupabaseTripRepository implements TripRepository {
       (current.trip_data as TripDraft).meta.updatedAt > next.meta.updatedAt
     ) {
       throw new Error(
-        "Conflitto: esiste una versione cloud più recente. Usa “Conserva entrambe” in Backup e sincronizzazione.",
+        "Conflitto: esiste una versione cloud più recente. Usa “Conserva entrambe” in Salvati, nella copia di sicurezza.",
       );
     }
     if (current) {
@@ -481,6 +485,37 @@ export class HybridTripRepository implements TripRepository {
     const saved = await this.local.save(trip);
     if (this.remote()) enqueue(saved.meta.id, saved);
     return saved;
+  }
+
+  /**
+   * Salva e dice la verità su dove è finito il viaggio: prima sempre su
+   * questo telefono, poi prova subito il cloud senza account.
+   */
+  async saveDetailed(
+    trip: TripDraft,
+  ): Promise<{ trip: TripDraft; destination: SaveDestination }> {
+    const saved = await this.local.save(trip);
+    if (!this.remote()) return { trip: saved, destination: "local_only" };
+    enqueue(saved.meta.id, saved);
+    await this.sync();
+    if (readQueue().some((item) => item.id === saved.meta.id)) {
+      // Un secondo giro: la prima sincronizzazione poteva essere già in
+      // corso con una coda più vecchia.
+      await this.sync();
+    }
+    if (!readQueue().some((item) => item.id === saved.meta.id)) {
+      return { trip: saved, destination: "local_and_cloud" };
+    }
+    const offline =
+      typeof navigator !== "undefined" && !navigator.onLine;
+    return {
+      trip: saved,
+      destination: offline
+        ? "local_cloud_pending"
+        : getSyncState().error
+          ? "local_cloud_error"
+          : "local_cloud_pending",
+    };
   }
 
   async duplicate(id: string): Promise<TripDraft | null> {

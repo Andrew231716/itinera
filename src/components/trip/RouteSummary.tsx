@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/primitives";
 import { PanelResetButton } from "@/components/ui/PanelResetButton";
 import { TrafficMonitorPanel } from "@/components/trip/TrafficMonitorPanel";
+import { SHARE_EXPLANATION } from "@/lib/storage/share-sanitize";
 import { TravelRulesChip } from "@/components/trip/TravelRulesChip";
 import {
   RoutePlanningSummary,
@@ -230,7 +231,19 @@ export function RouteSummary() {
       {selected ? (
         <div className="space-y-3">
           <RoutePlanningSummary route={selected} />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed text-[var(--ink-muted)]">
+        <p className="font-medium text-[var(--ink)]">
+          Link da condividere con un’altra persona
+        </p>
+        <p className="mt-1">{SHARE_EXPLANATION}</p>
+        <p className="mt-1">
+          Scegli sotto dopo quanti giorni scade. Puoi annullarlo in
+          qualsiasi momento con «Annulla link»: da quel momento chi lo apre
+          non vede più il viaggio.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
             <Stat
               label="Distanza"
               value={formatDistance(selected.distanceMeters)}
@@ -787,9 +800,9 @@ function ShareActions({
           Copia indicazioni
         </Button>
         <label className="flex flex-wrap items-center gap-2 text-sm">
-          Scadenza link
+          Il link scade dopo
           <select
-            aria-label="Scadenza link pubblico"
+            aria-label="Scadenza del link da condividere"
             className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-2"
             value={expiryDays}
             onChange={(event) => setExpiryDays(event.target.value)}
@@ -829,7 +842,7 @@ function ShareActions({
                 setShareToken(share.token);
                 onCopy("public", `${window.location.origin}${share.urlPath}`);
                 setShareMessage(
-                  "Link pubblico verificato, in sola lettura. Puoi revocarlo qui sotto.",
+                  `Link creato e copiato, in sola lettura. Scade tra ${expiryDays} ${Number(expiryDays) === 1 ? "giorno" : "giorni"}; puoi annullarlo qui sotto quando vuoi.`,
                 );
               } catch (error) {
                 setShareMessage(
@@ -843,12 +856,13 @@ function ShareActions({
             })();
           }}
         >
-          {shareBusy ? "Verifica link…" : "Crea link pubblico"}
+          {shareBusy ? "Creazione link…" : "Crea link da condividere"}
         </Button>
       </div>
       <p className="text-xs text-[var(--ink-muted)]">
-        “Riapri su questo dispositivo” richiede i tuoi dati locali. Per inviare
-        il viaggio a un’altra persona usa “Crea link pubblico”.
+        “Riapri su questo dispositivo” funziona solo con i tuoi dati su
+        questo telefono. Per inviare il viaggio a un’altra persona usa
+        “Crea link da condividere”.
       </p>
       <p role="status" className="text-sm">
         {shareMessage}
@@ -860,7 +874,7 @@ function ShareActions({
           target="_blank"
           rel="noopener noreferrer"
         >
-          Apri il link pubblico verificato
+          Apri il link come lo vedrà chi lo riceve
         </a>
       )}
       {links
@@ -889,13 +903,15 @@ function ShareActions({
                       links.filter((item) => item.token !== link.token),
                     );
                     if (shareToken === link.token) setShareToken(null);
-                    setShareMessage("Link revocato.");
+                    setShareMessage(
+                      "Link annullato: chi lo apre non vede più il viaggio.",
+                    );
                   })
                   .catch((error) => setShareMessage(error.message))
                   .finally(() => setShareBusy(false));
               }}
             >
-              Revoca
+              Annulla link
             </Button>
           </div>
         ))}

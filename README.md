@@ -35,7 +35,9 @@ Checklist breve: `GO_LIVE.txt` · template env: `.env.example`
 | `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` | browser | Maps JavaScript API (restringi per HTTP referrer) |
 | `GEMINI_API_KEY` | server | Assistente NL gratuito (preferito) |
 | `GEMINI_MODEL` | server | Default `gemini-3.6-flash` |
-| `OPENAI_API_KEY` | server | Assistente NL (fallback) |
+| `OPENAI_API_KEY` | server | Assistente NL (fallback a pagamento, spento di default) |
+| `OPENAI_FALLBACK_ENABLED` | server | `1` per accendere il fallback OpenAI (default spento) |
+| `OPENAI_DAILY_LIMIT` | server | Tetto chiamate OpenAI/giorno se acceso (default 20, max 100) |
 | `OPENAI_MODEL` | server | Default `gpt-4o-mini` |
 | `AI_PROVIDER` | server | `auto` (default) \| `gemini` \| `openai` |
 | `NEXT_PUBLIC_SUPABASE_URL` | client/server | Persistenza cloud |
@@ -66,8 +68,8 @@ Checklist breve: `GO_LIVE.txt` · template env: `.env.example`
 
 1. **Senza nuova chiave (consigliato):** con `GOOGLE_MAPS_API_KEY` già impostata, abilita [Generative Language API](https://console.developers.google.com/apis/api/generativelanguage.googleapis.com/overview?project=itinera-509522) sul progetto Maps. Se la chiave ha API restrictions, aggiungi quella API all’elenco. Login Google nell’app **non** sblocca Gemini da solo.
 2. **Opzionale dedicato:** `GEMINI_API_KEY` da [AI Studio](https://aistudio.google.com/apikey).
-3. **Fallback:** `OPENAI_API_KEY`.
-4. Con Gemini risolvibile: è preferito (`AI_PROVIDER=auto`); se fallisce si prova OpenAI.
+3. **Fallback a pagamento spento di default:** la sola `OPENAI_API_KEY` non basta; per accenderlo serve `OPENAI_FALLBACK_ENABLED=1`, con tetto giornaliero `OPENAI_DAILY_LIMIT` (default 20).
+4. Di default l'assistente usa solo Gemini gratuito; se Gemini fallisce mostra un messaggio semplice, senza costi a sorpresa.
 5. `/api/assistant/parse` usa output strutturato JSON; le località solo via Places; conferma UI prima dello store.
 
 ## Modalità demo
@@ -127,7 +129,7 @@ Valutazione sintetica: ORS adatto a `avoid_polygons`; GraphHopper forte su custo
 | Share cloud Supabase | Richiede config + migration |
 | Persistenza locale | Operativa |
 | Persistenza Supabase hybrid | Richiede config |
-| Assistente NL + conferma | Richiede `GEMINI_API_KEY` e/o `OPENAI_API_KEY` |
+| Assistente NL + conferma | Gemini gratuito; OpenAI solo se acceso esplicitamente |
 | Motore ORS completo | Non implementato (solo adapter) |
 | Auth completa multi-utente UI | Non implementata (RLS predisposta) |
 
@@ -145,6 +147,21 @@ npm test
 ```
 
 I test usano solo mock/locali: geometria, vincoli, maps links, schema assistant, repository locale. Non chiamano API a pagamento.
+
+La CI GitHub (`.github/workflows/ci.yml`) esegue lint, test e build a ogni
+pull request, con variabili fittizie (nessun segreto), più un audit
+dipendenze non bloccante.
+
+## Sicurezza e costi API
+
+- Le API che consumano quote Google o costi IA hanno un freno anti-abuso
+  per indirizzo IP e bloccano le richieste cross-site evidenti
+  (`src/lib/server/api-guard.ts`). È una protezione best-effort in memoria
+  serverless: il tetto vero resta la quota giornaliera in Google Cloud.
+- `/api/health` mostra i dettagli dei servizi solo all'app stessa
+  (Stato servizi); da fuori risponde solo `ok`.
+- I link di condivisione scadono e si possono annullare; note personali
+  e costi non escono mai col link.
 
 ## Deployment
 

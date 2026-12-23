@@ -46,6 +46,15 @@ import {
 } from "@/components/ui/primitives";
 import { PanelResetButton } from "@/components/ui/PanelResetButton";
 import { PlaceSearch } from "@/components/trip/PlaceSearch";
+import { isSupabaseConfigured } from "@/lib/storage/supabase-client";
+import {
+  CLOUD_NO_ACCOUNT_EXPLANATION,
+  CLOUD_NO_ACCOUNT_LABEL,
+  CLOUD_OFF_EXPLANATION,
+  LOCAL_ONLY_EXPLANATION,
+  LOCAL_ONLY_LABEL,
+  saveDestinationMessage,
+} from "@/lib/storage/data-labels";
 
 const KINDS: Array<{ id: SavedPlaceKind; label: string; icon: typeof Heart }> =
   [
@@ -87,6 +96,22 @@ export function SavedPanel() {
   const [label, setLabel] = useState("");
   const [note, setNote] = useState("");
   const [filter, setFilter] = useState<SavedPlaceKind | "all">("all");
+  const [saveMessage, setSaveMessage] = useState("");
+  const cloudActive = isSupabaseConfigured();
+
+  function saveCurrentTrip() {
+    setSaveMessage("Salvataggio…");
+    void persistTrip()
+      .then(async (destination) => {
+        setSaveMessage(saveDestinationMessage(destination));
+        await refreshSavedTrips();
+      })
+      .catch(() =>
+        setSaveMessage(
+          "Salvataggio non riuscito. Esporta una copia di sicurezza qui sopra.",
+        ),
+      );
+  }
 
   function reloadPlaces() {
     setPlaces(listSavedPlaces());
@@ -156,6 +181,32 @@ export function SavedPanel() {
           />
         }
       />
+
+      <section
+        className="workspace-card space-y-2"
+        aria-label="Dove sono i tuoi dati"
+      >
+        <h3 className="text-sm font-semibold text-[var(--ink)]">
+          Dove sono i tuoi dati
+        </h3>
+        <p className="text-sm text-[var(--ink-muted)]">
+          <Badge tone="neutral">{LOCAL_ONLY_LABEL}</Badge>{" "}
+          {LOCAL_ONLY_EXPLANATION}
+        </p>
+        <p className="text-sm text-[var(--ink-muted)]">
+          <Badge tone="neutral">
+            {cloudActive ? CLOUD_NO_ACCOUNT_LABEL : "Cloud non attivo"}
+          </Badge>{" "}
+          {cloudActive
+            ? CLOUD_NO_ACCOUNT_EXPLANATION
+            : CLOUD_OFF_EXPLANATION}
+        </p>
+        {saveMessage ? (
+          <p role="status" className="text-sm font-medium text-[var(--ink)]">
+            {saveMessage}
+          </p>
+        ) : null}
+      </section>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -335,7 +386,7 @@ export function SavedPanel() {
                       variant="ghost"
                       onClick={() => {
                         loadHistoryEntry(entry);
-                        void persistTrip().then(() => refreshSavedTrips());
+                        saveCurrentTrip();
                       }}
                     >
                       <Bookmark className="h-3.5 w-3.5" />
@@ -366,7 +417,7 @@ export function SavedPanel() {
           <Button
             type="button"
             size="sm"
-            onClick={() => void persistTrip().then(() => refreshSavedTrips())}
+            onClick={saveCurrentTrip}
           >
             <Bookmark className="h-3.5 w-3.5" />
             Salva viaggio attuale
