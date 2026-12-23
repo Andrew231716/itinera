@@ -4,8 +4,6 @@ import {
   ArrowDownUp,
   CalendarClock,
   Car,
-  CircleParking,
-  Fuel,
 } from "lucide-react";
 import { useTripStore } from "@/lib/store/trip-store";
 import type { TravelMode } from "@/lib/types/trip";
@@ -34,9 +32,6 @@ export function TripForm() {
   const setTravelMode = useTripStore((s) => s.setTravelMode);
   const mapPickTarget = useTripStore((s) => s.mapPickTarget);
   const setMapPickTarget = useTripStore((s) => s.setMapPickTarget);
-  const requestParkingNear = useTripStore((s) => s.requestParkingNear);
-  const requestFuelNear = useTripStore((s) => s.requestFuelNear);
-  const openFuelPanel = useTripStore((s) => s.openFuelPanel);
   const resetTrip = useTripStore((s) => s.resetTrip);
   const canReset = Boolean(
     trip.origin ||
@@ -50,13 +45,13 @@ export function TripForm() {
   return (
     <div className="space-y-5">
       <SectionTitle
-        title="Itinerario"
-        subtitle="Scegli partenza e arrivo, poi aggiungi le fermate."
+        title="Viaggio"
+        subtitle="Scegli da dove parti e dove vai. Il resto viene dopo."
         action={
           <PanelResetButton
             disabled={!canReset}
             onClick={resetTrip}
-            label="Reset"
+            label="Azzera"
           />
         }
       />
@@ -76,7 +71,7 @@ export function TripForm() {
           size="sm"
           variant="secondary"
           onClick={swapOriginDestination}
-          aria-label="Inverti origine e destinazione"
+          aria-label="Scambia partenza e arrivo"
         >
           <ArrowDownUp className="h-3.5 w-3.5" />
           Inverti
@@ -84,57 +79,13 @@ export function TripForm() {
       </div>
 
       <PlaceSearch
-        label="Destinazione"
+        label="Arrivo"
         value={trip.destination}
         onSelect={setDestination}
         onClear={() => setDestination(null)}
         onPickFromMap={() => setMapPickTarget("destination")}
         pickingFromMap={mapPickTarget === "destination"}
       />
-
-      {trip.destination ? (
-        <div className="space-y-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="w-full"
-            onClick={() =>
-              requestParkingNear({
-                lat: trip.destination!.location.lat,
-                lng: trip.destination!.location.lng,
-                label: trip.destination!.label,
-              })
-            }
-          >
-            <CircleParking className="h-3.5 w-3.5" />
-            Cerca parcheggi vicino a «{trip.destination.label}»
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="w-full"
-            onClick={() => {
-              if (trip.origin && trip.destination) {
-                openFuelPanel();
-              } else {
-                requestFuelNear({
-                  lat: trip.destination!.location.lat,
-                  lng: trip.destination!.location.lng,
-                  label: trip.destination!.label,
-                });
-              }
-            }}
-          >
-            <Fuel className="h-3.5 w-3.5" />
-            Cerca benzinai
-            {trip.origin
-              ? " sulla tratta"
-              : ` vicino a «${trip.destination.label}»`}
-          </Button>
-        </div>
-      ) : null}
 
       <MapPickHint
         active={
@@ -146,7 +97,7 @@ export function TripForm() {
       />
 
       <div>
-        <SectionTitle title="Fermate intermedie" />
+        <SectionTitle title="Tappe" />
         <StopList />
       </div>
 

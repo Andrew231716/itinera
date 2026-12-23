@@ -87,15 +87,15 @@ export function RouteSummary() {
   return (
     <div className="space-y-4">
       <SectionTitle
-        title="Riepilogo percorso"
-        subtitle="Confronta le alternative e scegli come partire."
+        title="Scegli la strada"
+        subtitle="I modi per arrivare, con il traffico di adesso. Tocca quello che preferisci."
         action={
           <PanelResetButton
             disabled={
               routes.length === 0 && routeMode === "idle" && !routeError
             }
             onClick={clearRoutes}
-            label="Reset"
+            label="Azzera"
           />
         }
       />
@@ -124,11 +124,8 @@ export function RouteSummary() {
             <span className="font-medium">Nessun percorso inventato</span>
           </div>
           <p className="text-xs leading-relaxed text-sky-800">
-            Configura{" "}
-            <code className="rounded bg-white/70 px-1">
-              GOOGLE_MAPS_API_KEY
-            </code>{" "}
-            per calcolare itinerari reali con Google Routes API.
+Il calcolo dei percorsi veri non è attivo in questo momento. In
+            Altro → Stato dei servizi vedi cosa funziona.
           </p>
         </div>
       ) : null}
@@ -140,10 +137,9 @@ export function RouteSummary() {
           </p>
           {routes.every((r) => r.isConformant === false) ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
-              Nessun percorso rispetta ancora tutte le esclusioni obbligatorie.
-              Google non ha avoid-area nativi: ho già tentato delle deviazioni
-              automatiche. Prova a ridurre un raggio, togliere un’esclusione o
-              aggiungere una tappa che forzi il passaggio altrove.
+              Nessuna strada rispetta ancora tutte le zone da evitare obbligatorie.
+              Ho già provato delle deviazioni. Prova a ridurre una zona,
+              toglierne una o aggiungere una tappa che passi altrove.
             </div>
           ) : null}
 
@@ -288,7 +284,7 @@ export function RouteSummary() {
               />
             )}
             <Stat
-              label="Zone MI"
+              label="Zone di Milano"
               value={
                 selected.zoneAdvisories && selected.zoneAdvisories.length > 0
                   ? selected.zoneAdvisories
@@ -319,13 +315,11 @@ export function RouteSummary() {
               }}
             >
               <Navigation className="h-4 w-4" />
-              Avvia navigazione Itinera
+              Avvia la navigazione
             </Button>
             <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
-              Navigazione guidata sul sito: segue il percorso Itinera con tappe
-              intermedie ed esclusioni. A ogni tappa continui verso la
-              successiva fino alla destinazione. Google Maps (sotto) è solo
-              un’alternativa esterna e non trasferisce i vincoli.
+Segue la strada scelta, con le tappe e le zone da evitare. A ogni
+              tappa continui verso la successiva, fino all’arrivo.
             </p>
             <Button
               type="button"
@@ -365,20 +359,18 @@ export function RouteSummary() {
             <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--ink-muted)]">
               {selected.tolls?.estimatedPrice != null ? (
                 <p>
-                  Google Routes:{" "}
+                  Stima pedaggi:{" "}
                   <span className="font-semibold text-[var(--ink)]">
                     {formatCurrency(
                       selected.tolls.estimatedPrice,
                       selected.tolls.currencyCode ?? "EUR",
                     )}
                   </span>{" "}
-                  (stima ufficiale API; può variare per classe veicolo /
-                  Telepass).
+                  (può variare per tipo di veicolo e Telepass).
                 </p>
               ) : selected.tolls?.hasTolls ? (
                 <p>
-                  Google indica pedaggi sul percorso ma non ha restituito
-                  l’importo.
+                  Ci sono pedaggi su questa strada, ma senza importo stimato.
                 </p>
               ) : null}
 
@@ -648,7 +640,7 @@ function ShareActions({
     <div className="space-y-3 border-t border-[var(--line)] pt-4">
       <SectionTitle
         title="Google Maps (opzionale)"
-        subtitle="Apre l’app esterna — senza esclusioni Itinera"
+        subtitle="Apre l’altra app: lì le zone da evitare di Itinera non valgono"
       />
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--ink-muted)]">

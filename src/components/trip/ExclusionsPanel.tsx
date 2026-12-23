@@ -69,7 +69,7 @@ export function ExclusionsPanel() {
               exclusions.length === 0 && exclusionDraftPoints.length === 0
             }
             onClick={handleReset}
-            label="Reset"
+            label="Azzera"
           />
         }
       />
@@ -208,7 +208,7 @@ export function ExclusionsPanel() {
                 variant="ghost"
                 onClick={clearExclusionDraft}
               >
-                Reset punti
+                Azzera punti
               </Button>
             </div>
           </div>

@@ -20,19 +20,19 @@ export function Button({
       type={type}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-200 disabled:pointer-events-none disabled:opacity-45",
-        size === "sm" && "min-h-10 px-3 text-sm",
-        size === "md" && "min-h-11 px-4 text-sm",
-        size === "lg" && "h-11 px-5 text-sm",
+        size === "sm" && "min-h-11 px-3 text-sm",
+        size === "md" && "min-h-12 px-4 text-[15px]",
+        size === "lg" && "min-h-[58px] rounded-2xl px-5 text-lg font-semibold",
         variant === "primary" &&
-          "bg-[var(--accent)] text-[var(--accent-ink)] shadow-sm hover:brightness-105 active:scale-[0.98]",
+          "bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm hover:brightness-110 active:scale-[0.98]",
         variant === "secondary" &&
           "bg-[var(--surface-2)] text-[var(--ink)] hover:bg-[var(--surface-3)]",
         variant === "ghost" &&
           "bg-transparent text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]",
         variant === "outline" &&
-          "border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--brand)]",
+          "border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--brand)]",
         variant === "danger" &&
-          "bg-red-50 text-red-700 hover:bg-red-100",
+          "bg-[var(--danger-soft)] text-[var(--danger)] hover:brightness-105",
         className,
       )}
       {...props}
@@ -47,7 +47,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "box-border h-10 w-full min-w-0 max-w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none transition placeholder:text-[var(--ink-faint)] focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]",
+        "box-border min-h-12 w-full min-w-0 max-w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none transition placeholder:text-[var(--ink-faint)] focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-soft)]",
         className,
       )}
       {...props}
@@ -101,11 +101,11 @@ export function SectionTitle({
   return (
     <div className="mb-3 flex items-start justify-between gap-3">
       <div>
-        <h2 className="font-[family-name:var(--font-display)] text-lg tracking-tight text-[var(--ink)]">
+        <h2 className="text-[19px] font-semibold tracking-tight text-[var(--ink)]">
           {title}
         </h2>
         {subtitle ? (
-          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">{subtitle}</p>
+          <p className="mt-0.5 text-sm text-[var(--ink-muted)]">{subtitle}</p>
         ) : null}
       </div>
       {action}
@@ -149,13 +149,13 @@ export function ToggleRow({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors",
+          "relative mt-0.5 h-8 w-[52px] shrink-0 rounded-full transition-colors",
           checked ? "bg-[var(--brand)]" : "bg-[var(--surface-3)]",
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform",
+            "absolute top-1 left-1 h-6 w-6 rounded-full bg-white shadow transition-transform",
             checked && "translate-x-5",
           )}
         />
@@ -174,9 +174,9 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-lg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+        "inline-flex items-center rounded-full px-2.5 py-0.5 text-[.78rem] font-semibold",
         tone === "neutral" && "bg-[var(--surface-3)] text-[var(--ink-muted)]",
-        tone === "brand" && "bg-[var(--brand-soft)] text-[var(--brand)]",
+        tone === "brand" && "bg-[var(--brand-soft)] text-[var(--brand-soft-ink)]",
         tone === "warn" && "bg-amber-100 text-amber-800",
         tone === "demo" && "bg-sky-100 text-sky-800",
         tone === "ok" && "bg-emerald-100 text-emerald-800",
@@ -189,7 +189,7 @@ export function Badge({
 
 export function EmptyHint({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-xl border border-dashed border-[var(--line)] bg-[var(--surface-2)] px-3 py-4 text-center text-xs leading-relaxed text-[var(--ink-muted)]">
+    <p className="rounded-2xl border border-dashed border-[var(--line)] bg-[var(--surface-2)] px-3 py-4 text-center text-sm leading-relaxed text-[var(--ink-muted)]">
       {children}
     </p>
   );

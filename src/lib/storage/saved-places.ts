@@ -83,3 +83,10 @@ export function savedPlaceKindLabel(kind: SavedPlaceKind): string {
       return "Altro";
   }
 }
+
+/** Ripristina un posto eliminato con gli stessi dati e date (Annulla). */
+export function restoreSavedPlace(place: SavedPlace): void {
+  const all = readAll();
+  if (all.some((p) => p.id === place.id)) return;
+  writeAll([...all, place]);
+}

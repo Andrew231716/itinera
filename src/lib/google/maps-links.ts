@@ -249,7 +249,7 @@ export function buildGoogleMapsDirectionsLink(params: {
     // The polyline already passes through planned stops.
     waypointBatch = shapeWaypoints;
     omitted.push(
-      "Il link include punti intermedi del percorso scelto in Itinera per avvicinare Maps a quell’alternativa (Maps non accetta la polyline completa).",
+      "Il link include alcuni punti del percorso scelto, così l’altra app segue una strada simile.",
     );
   } else {
     requiresSegmentation = stops.length > MAX_WAYPOINTS_IN_URL;

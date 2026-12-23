@@ -15,7 +15,7 @@ const body = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Itinera — Intelligent Route Planner",
+  title: "Itinera — Percorsi e tappe",
   description:
     "Crea, personalizza e condividi itinerari di viaggio con tappe, preferenze stradali ed esclusioni geografiche.",
   applicationName: "Itinera",
@@ -42,7 +42,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#2c5f7c",
+  themeColor: "#075e63",
   // Allow landscape so the driving UI can reflow horizontally
 };
 
@@ -56,7 +56,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('itinera.theme.v1');if(t!=='dark'&&t!=='light'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('itinera.theme.v1');if(t!=='dark'&&t!=='light')/* auto o nessuna scelta: segue il telefono */{t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}catch(e){}})();`,
           }}
         />
       </head>

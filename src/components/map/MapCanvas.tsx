@@ -794,18 +794,12 @@ function DemoMap() {
       }}
     >
       <div className="absolute top-4 left-4 z-10 max-w-xs rounded-2xl border border-[var(--line)] bg-[var(--surface)]/90 px-4 py-3 shadow-sm backdrop-blur">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--brand)]">
-          Modalità demo
+        <p className="text-[.8rem] font-semibold uppercase tracking-[0.14em] text-[var(--brand)]">
+          Mappa di esempio
         </p>
-        <p className="mt-1 text-sm font-medium text-[var(--ink)]">
-          Mappa illustrativa
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-          Imposta{" "}
-          <code className="rounded bg-[var(--surface-2)] px-1">
-            NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY
-          </code>{" "}
-          per la mappa Google reale.
+        <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          La mappa vera non è attiva qui. In Altro → Stato dei servizi vedi
+          cosa funziona.
         </p>
       </div>
 

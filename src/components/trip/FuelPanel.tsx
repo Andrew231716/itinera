@@ -353,7 +353,7 @@ export function FuelPanel() {
     <div className="space-y-4">
       <SectionTitle
         title="Benzinai"
-        subtitle="Prezzi MIMIT, AdBlue, GPL, telefono e indicazioni — OSM + Google + Osservaprezzi"
+        subtitle="Prezzi, AdBlue e GPL lungo la strada"
         action={
           <PanelResetButton
             disabled={
@@ -368,7 +368,7 @@ export function FuelPanel() {
               adblue
             }
             onClick={handleReset}
-            label="Reset"
+            label="Azzera"
           />
         }
       />

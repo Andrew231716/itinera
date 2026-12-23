@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   CarFront,
@@ -19,6 +19,7 @@ import { useTripStore } from "@/lib/store/trip-store";
 import {
   listSavedPlaces,
   removeSavedPlace,
+  restoreSavedPlace,
   saveSavedPlace,
   savedPlaceKindLabel,
   type SavedPlace,
@@ -96,6 +97,22 @@ export function SavedPanel() {
   const [label, setLabel] = useState("");
   const [note, setNote] = useState("");
   const [filter, setFilter] = useState<SavedPlaceKind | "all">("all");
+  const [removedPlace, setRemovedPlace] = useState<SavedPlace | null>(null);
+  const removedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function deletePlace(place: SavedPlace) {
+    removeSavedPlace(place.id);
+    reloadPlaces();
+    setRemovedPlace(place);
+    if (removedTimer.current) clearTimeout(removedTimer.current);
+    removedTimer.current = setTimeout(() => setRemovedPlace(null), 6000);
+  }
+  function undoDeletePlace() {
+    if (!removedPlace) return;
+    restoreSavedPlace(removedPlace);
+    setRemovedPlace(null);
+    if (removedTimer.current) clearTimeout(removedTimer.current);
+    reloadPlaces();
+  }
   const [saveMessage, setSaveMessage] = useState("");
   const cloudActive = isSupabaseConfigured();
 
@@ -167,7 +184,7 @@ export function SavedPanel() {
       )}
       <SectionTitle
         title="Salvati"
-        subtitle="Offline, cronologia, viaggi memorizzati e posti preferiti"
+        subtitle="I tuoi viaggi e i posti che usi spesso."
         action={
           <PanelResetButton
             disabled={
@@ -177,7 +194,7 @@ export function SavedPanel() {
               filter === "all"
             }
             onClick={handleResetSection}
-            label="Reset"
+            label="Azzera"
           />
         }
       />
@@ -216,13 +233,13 @@ export function SavedPanel() {
           </h3>
         </div>
         <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
-          Percorsi scaricati sul dispositivo (polyline + indicazioni). Aprili
-          senza rete e avvia la navigazione Itinera. Scarica dal Riepilogo dopo
-          aver calcolato.
+          Percorso e indicazioni scaricati su questo telefono. Aprili senza
+          rete e avvia la navigazione. Per scaricarne uno, calcolalo in
+          Viaggio e usa «Scarica per uso offline».
         </p>
         {offlinePacks.length === 0 ? (
           <EmptyHint>
-            Nessun viaggio offline. Dal Riepilogo usa «Scarica per uso offline».
+            Nessun viaggio offline. Calcola un percorso in Viaggio, poi scaricalo per usarlo senza rete.
           </EmptyHint>
         ) : (
           <ul className="space-y-2">
@@ -312,8 +329,7 @@ export function SavedPanel() {
           ) : null}
         </div>
         <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
-          Si aggiorna automaticamente a ogni «Calcola percorso». I viaggi
-          salvati restano separati (pin manuale sotto).
+          Si aggiorna da sola a ogni «Calcola percorso». I viaggi salvati da te restano separati, più sotto.
         </p>
 
         {tripHistory.length === 0 ? (
@@ -378,7 +394,7 @@ export function SavedPanel() {
                       variant="ghost"
                       onClick={() => openTripInGiro(entry.trip)}
                     >
-                      Apri in Giro
+                      Apri come giro
                     </Button>
                     <Button
                       type="button"
@@ -465,7 +481,7 @@ export function SavedPanel() {
                     variant="ghost"
                     onClick={() => openTripInGiro(t)}
                   >
-                    Apri in Giro
+                    Apri come giro
                   </Button>
                   <Button
                     type="button"
@@ -498,12 +514,18 @@ export function SavedPanel() {
       </section>
 
       <section className="space-y-3 border-t border-[var(--line)] pt-4">
-        <h3 className="text-sm font-semibold text-[var(--ink)]">
-          Parcheggi e posti preferiti
+        <h3 className="text-[19px] font-semibold text-[var(--ink)]">
+          Posti preferiti
         </h3>
+        <p className="text-sm text-[var(--ink-muted)]">
+          Casa, lavoro e i posti di sempre, pronti da usare come partenza o arrivo.
+        </p>
 
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3 space-y-3">
-          <div className="flex flex-wrap gap-1.5">
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] p-3 space-y-3">
+          <p className="text-[.8rem] font-bold uppercase tracking-wide text-[var(--ink-muted)]">
+            Categoria per salvare:
+          </p>
+          <div className="grid grid-cols-2 gap-2">
             {KINDS.map((k) => {
               const Icon = k.icon;
               return (
@@ -511,13 +533,26 @@ export function SavedPanel() {
                   key={k.id}
                   type="button"
                   onClick={() => setKind(k.id)}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                  aria-pressed={kind === k.id}
+                  className={`flex min-h-[52px] items-center gap-2 rounded-xl border-2 px-3 text-left text-[15px] font-semibold transition ${
                     kind === k.id
-                      ? "bg-[var(--brand)] text-white"
-                      : "bg-[var(--surface)] text-[var(--ink-muted)]"
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]"
+                      : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)]"
                   }`}
                 >
-                  <Icon className="h-3 w-3" />
+                  <span
+                    aria-hidden
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                      kind === k.id
+                        ? "border-[var(--accent)] bg-[var(--accent)]"
+                        : "border-[var(--line-strong)]"
+                    }`}
+                  >
+                    {kind === k.id ? (
+                      <span className="h-2 w-2 rounded-full bg-white" />
+                    ) : null}
+                  </span>
+                  <Icon className="h-4 w-4" />
                   {k.label}
                 </button>
               );
@@ -602,32 +637,40 @@ export function SavedPanel() {
           )}
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div>
+          <p className="mb-2 text-[.8rem] font-bold uppercase tracking-wide text-[var(--ink-muted)]">
+            Mostra:
+          </p>
+          <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
+            aria-pressed={filter === "all"}
             onClick={() => setFilter("all")}
-            className={`rounded-lg px-2.5 py-1 text-[11px] font-medium ${
+            className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold ${
               filter === "all"
-                ? "bg-[var(--brand)] text-white"
-                : "bg-[var(--surface-2)] text-[var(--ink-muted)]"
+                ? "border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]"
+                : "border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)]"
             }`}
           >
-            Tutti
+            {filter === "all" ? "✓ " : ""}Tutti
           </button>
           {KINDS.map((k) => (
             <button
               key={k.id}
               type="button"
               onClick={() => setFilter(k.id)}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-medium ${
+              aria-pressed={filter === k.id}
+              className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold ${
                 filter === k.id
-                  ? "bg-[var(--brand)] text-white"
-                  : "bg-[var(--surface-2)] text-[var(--ink-muted)]"
+                  ? "border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]"
+                  : "border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)]"
               }`}
             >
+              {filter === k.id ? "✓ " : ""}
               {k.label}
             </button>
           ))}
+          </div>
         </div>
 
         {filteredPlaces.length === 0 ? (
@@ -660,12 +703,9 @@ export function SavedPanel() {
                   </div>
                   <button
                     type="button"
-                    aria-label="Elimina posto"
+                    aria-label={`Elimina ${p.label}`}
                     className="rounded-lg p-1.5 text-[var(--ink-faint)] hover:bg-[var(--surface-2)] hover:text-red-600"
-                    onClick={() => {
-                      removeSavedPlace(p.id);
-                      reloadPlaces();
-                    }}
+                    onClick={() => deletePlace(p)}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -710,6 +750,23 @@ export function SavedPanel() {
           </ul>
         )}
       </section>
+      {removedPlace ? (
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-28 z-50 mx-auto flex max-w-[420px] items-center justify-between gap-3 rounded-2xl bg-[var(--ink)] px-4 py-3 text-[var(--mist)] shadow-xl"
+        >
+          <span className="text-sm font-medium">
+            «{removedPlace.label}» eliminato.
+          </span>
+          <button
+            type="button"
+            onClick={undoDeletePlace}
+            className="min-h-[44px] shrink-0 px-2 text-base font-bold text-[var(--accent)]"
+          >
+            Annulla
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

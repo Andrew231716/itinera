@@ -917,13 +917,13 @@ export function GiroPanel() {
   return (
     <div className="space-y-4">
       <SectionTitle
-        title="Giro tappe"
-        subtitle="Importa un piano fermate PDF, oppure crea un giro e modificalo"
+        title="Le tappe del giro"
+        subtitle="Aggiungi le tappe: le metto in ordine di strada"
         action={
           <PanelResetButton
             disabled={!canReset || busy || importing}
             onClick={handleResetGiro}
-            label="Reset"
+            label="Azzera"
           />
         }
       />
@@ -1238,7 +1238,7 @@ export function GiroPanel() {
           onClick={handleResetGiro}
         >
           <RotateCcw className="h-4 w-4" />
-          Reset giro
+          Azzera giro
         </Button>
       </div>
 

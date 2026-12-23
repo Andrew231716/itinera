@@ -239,7 +239,7 @@ export function ParkingPanel() {
     <div className="space-y-4">
       <SectionTitle
         title="Parcheggi"
-        subtitle="Cerca quando vuoi · OSM, Google Maps, EasyPark"
+        subtitle="Parcheggi vicino all’arrivo o dove sei"
         action={
           <PanelResetButton
             disabled={
@@ -250,7 +250,7 @@ export function ParkingPanel() {
               !query.trim()
             }
             onClick={handleReset}
-            label="Reset"
+            label="Azzera"
           />
         }
       />

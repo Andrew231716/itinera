@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Itinera — Intelligent Route Planner",
+    name: "Itinera — Percorsi e tappe",
     short_name: "Itinera",
     description:
       "Crea, personalizza e condividi itinerari di viaggio con tappe e preferenze stradali.",
     start_url: "/",
     display: "standalone",
-    background_color: "#e8eef3",
-    theme_color: "#2c5f7c",
+    background_color: "#eef2f4",
+    theme_color: "#075e63",
     orientation: "any",
     lang: "it",
     icons: [
