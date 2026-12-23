@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-lint-build:
+    runs-on: ubuntu-latest
+    env:
+      # Valori fittizi: la build non deve richiedere segreti veri.
+      NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: ci-dummy-browser-key
+      NEXT_PUBLIC_SUPABASE_URL: https://ci-dummy.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-dummy-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  audit-dipendenze:
+    runs-on: ubuntu-latest
+    # Visibile ma non bloccante: le vulnerabilità si valutano caso per caso,
+    # senza forzare aggiornamenti major in automatico.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
