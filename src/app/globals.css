@@ -35,7 +35,8 @@ html[data-theme="dark"] {
   --brand-soft: #1a3344;
   --accent: #e0b84a;
   --accent-soft: #3d3218;
-  --accent-ink: #f8efd4;
+  /* Testo scuro sull'oro: il crema su oro in Scuro si leggeva male. */
+  --accent-ink: #2e2305;
   --background: var(--mist);
   --foreground: var(--ink);
   --shadow-panel: rgba(0, 0, 0, 0.45);

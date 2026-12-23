@@ -37,6 +37,7 @@ import {
   formatRelativeIt,
 } from "@/lib/utils/format";
 import { Button, cn } from "@/components/ui/primitives";
+import { saveDestinationMessage } from "@/lib/storage/data-labels";
 import { TripForm } from "@/components/trip/TripForm";
 const GiroPanel = dynamic(
   () =>
@@ -239,6 +240,12 @@ export function AppShell() {
   }, [setMapsConfig, refreshSavedTrips, refreshTripHistory]);
 
   useEffect(() => {
+    if (!saveMessage || saveMessage === "Salvataggio…") return;
+    const timer = setTimeout(() => setSaveMessage(""), 9000);
+    return () => clearTimeout(timer);
+  }, [saveMessage]);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tripId = params.get("trip");
     if (!tripId) return;
@@ -284,8 +291,8 @@ export function AppShell() {
       assistant: <NaturalLanguageAssistant />,
       saved: (
         <>
-          <SavedPanel />
           <WorkspaceTools />
+          <SavedPanel />
         </>
       ),
       setup: (
@@ -417,14 +424,16 @@ export function AppShell() {
                 onClick={() => {
                   setSaveMessage("Salvataggio…");
                   void persistTrip()
-                    .then(() => setSaveMessage("Salvato sul dispositivo"))
+                    .then((destination) =>
+                      setSaveMessage(saveDestinationMessage(destination)),
+                    )
                     .catch(() =>
                       setSaveMessage(
-                        "Salvataggio non riuscito. Esporta un backup.",
+                        "Salvataggio non riuscito. Esporta una copia di sicurezza da Salvati.",
                       ),
                     );
                 }}
-                title="Salva in locale"
+                title="Salva viaggio (prima su questo telefono)"
               >
                 <Copy className="h-3.5 w-3.5" />
                 Salva
@@ -483,13 +492,15 @@ export function AppShell() {
             role="status"
           >
             <span>
-              {workspace.offline
-                ? "Offline · dati sul dispositivo"
-                : sync.running
-                  ? "Aggiornamento cloud…"
-                  : sync.pending
-                    ? `${sync.pending} modifiche in attesa del cloud`
-                    : saveMessage}
+              {saveMessage
+                ? saveMessage
+                : workspace.offline
+                  ? "Offline · dati solo su questo telefono"
+                  : sync.running
+                    ? "Aggiornamento cloud senza account…"
+                    : sync.pending
+                      ? `${sync.pending} ${sync.pending === 1 ? "modifica" : "modifiche"} in attesa del cloud senza account`
+                      : ""}
             </span>
             {canUndo && (
               <button

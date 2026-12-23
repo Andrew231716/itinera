@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardApiRequest } from "@/lib/server/api-guard";
 import { searchNearbyFuel } from "@/lib/fuel/search";
 import { apiErrorResponse, AppError } from "@/lib/utils/errors";
 
@@ -6,21 +7,25 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   try {
+    const blocked = guardApiRequest(request, { name: "fuel-nearby", limit: 15 });
+    if (blocked) return blocked;
     const { searchParams } = new URL(request.url);
     const lat = Number(searchParams.get("lat"));
     const lng = Number(searchParams.get("lng"));
-    const radius = searchParams.get("radius")
+    const radiusRaw = searchParams.get("radius")
       ? Number(searchParams.get("radius"))
       : undefined;
-    const query = searchParams.get("q")?.trim() || undefined;
-    const label = searchParams.get("label")?.trim() || undefined;
+    const radius =
+      radiusRaw != null && Number.isFinite(radiusRaw) ? radiusRaw : undefined;
+    const query = searchParams.get("q")?.trim().slice(0, 200) || undefined;
+    const label = searchParams.get("label")?.trim().slice(0, 200) || undefined;
     const alongLat = searchParams.get("alongLat");
     const alongLng = searchParams.get("alongLng");
     const adblue = searchParams.get("adblue") === "1";
     const lpg = searchParams.get("lpg") === "1";
     const open24h = searchParams.get("open24h") === "1";
     const truck = searchParams.get("truck") === "1";
-    const brand = searchParams.get("brand")?.trim() || undefined;
+    const brand = searchParams.get("brand")?.trim().slice(0, 100) || undefined;
 
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       throw new AppError(

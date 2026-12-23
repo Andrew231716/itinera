@@ -7,6 +7,11 @@ import {
   getSupabaseConfig,
 } from "@/lib/config/env";
 import { apiErrorResponse } from "@/lib/utils/errors";
+import {
+  guardApiRequest,
+  isSameOriginRequest,
+} from "@/lib/server/api-guard";
+import { isOpenAiFallbackEnabled } from "@/lib/ai/openai-guard";
 
 export const runtime = "nodejs";
 
@@ -18,6 +23,19 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const probe = searchParams.get("probe") === "1";
+    // I dettagli su chiavi/servizi li vede solo l'app stessa (Stato servizi).
+    // Chi chiama da fuori riceve solo "ok", senza informazioni utili ad abusi.
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json({ ok: true, probed: false });
+    }
+    if (probe) {
+      // Il probe consuma quota Google: freno stretto.
+      const blocked = guardApiRequest(request, {
+        name: "health-probe",
+        limit: 3,
+      });
+      if (blocked) return blocked;
+    }
     const readiness = getLiveReadiness();
 
     const probes: Record<
@@ -124,13 +142,14 @@ export async function GET(request: Request) {
       }
     }
 
-    // OpenAI probe (models list is lightweight)
+    // OpenAI probe: solo se il fallback a pagamento è acceso esplicitamente
     const openAiKey = getOpenAiKey();
-    if (!openAiKey) {
+    if (!openAiKey || !isOpenAiFallbackEnabled()) {
       probes.openai = {
         ok: false,
         skipped: true,
-        detail: "OPENAI_API_KEY assente.",
+        detail:
+          "Fallback a pagamento spento (default). L’assistente usa solo Gemini gratuito.",
       };
     } else {
       try {

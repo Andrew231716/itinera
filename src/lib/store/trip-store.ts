@@ -206,7 +206,7 @@ interface TripState {
     selectedRouteId: string | null;
   }) => void;
   resetTrip: () => void;
-  persistTrip: () => Promise<void>;
+  persistTrip: () => Promise<import("@/lib/storage/data-labels").SaveDestination>;
   refreshSavedTrips: () => Promise<void>;
   duplicateCurrentTrip: () => Promise<void>;
   removeSavedTrip: (id: string) => Promise<void>;
@@ -826,9 +826,16 @@ export const useTripStore = create<TripState>((set, get) => ({
   persistTrip: async () => {
     const repo = getTripRepository();
     const draft = get().trip;
+    if (repo.saveDetailed) {
+      const { trip: saved, destination } = await repo.saveDetailed(draft);
+      if (get().trip === draft) set({ trip: saved });
+      await get().refreshSavedTrips();
+      return destination;
+    }
     const saved = await repo.save(draft);
     if (get().trip === draft) set({ trip: saved });
     await get().refreshSavedTrips();
+    return "local_only" as const;
   },
 
   refreshSavedTrips: async () => {

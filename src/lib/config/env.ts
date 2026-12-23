@@ -58,7 +58,14 @@ export function getGeminiKey(): string | undefined {
 }
 
 export function hasAnyAssistantKey(): boolean {
-  return Boolean(getOpenAiKey() || getGeminiKey());
+  // OpenAI conta solo se il fallback a pagamento è acceso esplicitamente.
+  return Boolean(
+    getGeminiKey() ||
+      (getOpenAiKey() &&
+        ["1", "true"].includes(
+          process.env.OPENAI_FALLBACK_ENABLED?.trim().toLowerCase() ?? "",
+        )),
+  );
 }
 
 /** Console deep-link to enable Gemini on the existing Maps project (no new key). */

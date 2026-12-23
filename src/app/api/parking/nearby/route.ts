@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardApiRequest } from "@/lib/server/api-guard";
 import { searchNearbyParking } from "@/lib/parking/search";
 import { apiErrorResponse, AppError } from "@/lib/utils/errors";
 
@@ -6,14 +7,18 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   try {
+    const blocked = guardApiRequest(request, { name: "parking-nearby", limit: 15 });
+    if (blocked) return blocked;
     const { searchParams } = new URL(request.url);
     const lat = Number(searchParams.get("lat"));
     const lng = Number(searchParams.get("lng"));
-    const radius = searchParams.get("radius")
+    const radiusRaw = searchParams.get("radius")
       ? Number(searchParams.get("radius"))
       : undefined;
-    const query = searchParams.get("q")?.trim() || undefined;
-    const label = searchParams.get("label")?.trim() || undefined;
+    const radius =
+      radiusRaw != null && Number.isFinite(radiusRaw) ? radiusRaw : undefined;
+    const query = searchParams.get("q")?.trim().slice(0, 200) || undefined;
+    const label = searchParams.get("label")?.trim().slice(0, 200) || undefined;
 
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       throw new AppError(

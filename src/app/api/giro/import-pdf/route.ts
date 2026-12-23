@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardApiRequest } from "@/lib/server/api-guard";
 import { extractPdfText } from "@/lib/giro/extract-pdf-text";
 import { parsePianoFermateText } from "@/lib/giro/parse-piano-fermate";
 import { apiErrorResponse, AppError } from "@/lib/utils/errors";
@@ -7,6 +8,8 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
+    const blocked = guardApiRequest(request, { name: "giro-import-pdf", limit: 4 });
+    if (blocked) return blocked;
     const form = await request.formData();
     const file = form.get("file");
     if (!file || typeof file === "string") {

@@ -5,6 +5,10 @@ import {
   fetchPlaceDetails,
 } from "@/lib/google/places-client";
 import {
+  isOpenAiFallbackEnabled,
+  tryConsumeOpenAiQuota,
+} from "@/lib/ai/openai-guard";
+import {
   getGeminiKey,
   getGeminiKeySource,
   getOpenAiKey,
@@ -563,12 +567,15 @@ async function fetchFromGemini(
 }
 
 function providerOrder(): AssistantProviderId[] {
+  // OpenAI è a pagamento: entra in lista solo se acceso esplicitamente con
+  // OPENAI_FALLBACK_ENABLED=1. Di default solo Gemini gratuito.
+  const openAiAllowed = isOpenAiFallbackEnabled();
   const pref = process.env.AI_PROVIDER?.trim().toLowerCase();
-  if (pref === "openai") return ["openai", "gemini"];
-  if (pref === "gemini") return ["gemini", "openai"];
-  // auto: prefer free Gemini when a key is resolvable
-  if (getGeminiKey()) return ["gemini", "openai"];
-  return ["openai", "gemini"];
+  const order: AssistantProviderId[] =
+    pref === "openai"
+      ? ["openai", "gemini"]
+      : ["gemini", "openai"];
+  return openAiAllowed ? order : order.filter((id) => id !== "openai");
 }
 
 async function fetchStructuredFromProviders(
@@ -584,13 +591,19 @@ async function fetchStructuredFromProviders(
     return {
       ok: false,
       detail:
-        "Assistente IA non configurato (nessuna chiave Google/OpenAI).",
+        "Assistente gratuito non disponibile al momento. Riprova tra poco oppure imposta partenza e arrivo a mano.",
       attempts: [],
     };
   }
 
   const attempts: string[] = [];
   for (const id of order) {
+    if (id === "openai" && !tryConsumeOpenAiQuota()) {
+      attempts.push(
+        "Limite giornaliero del servizio a pagamento raggiunto: non è stata fatta nessuna chiamata a pagamento.",
+      );
+      continue;
+    }
     const result =
       id === "openai"
         ? await fetchFromOpenAi(prompt, openAiKey!)
@@ -759,7 +772,8 @@ export async function parseNaturalLanguageRequest(
       "attempts" in fetched && fetched.attempts.length > 0
         ? fetched.attempts
         : [];
-    const keysMissing = !getGeminiKey() && !getOpenAiKey();
+    const keysMissing =
+      !getGeminiKey() && !(getOpenAiKey() && isOpenAiFallbackEnabled());
     const capacity =
       attempts.some((a) =>
         /high demand|try again later|429|rate-limit|senza credito/i.test(a),
@@ -770,12 +784,17 @@ export async function parseNaturalLanguageRequest(
       limitations: [
         fetched.detail,
         ...attempts.slice(0, 4),
+        ...(isOpenAiFallbackEnabled()
+          ? []
+          : [
+              "Nessun servizio a pagamento è stato usato: l’assistente usa solo il servizio gratuito.",
+            ]),
         "L’IA interpreterà solo la richiesta; il motore di routing calcolerà il percorso.",
         "Nessuna strada, coordinata o distanza viene inventata da questo modulo.",
       ],
       clarificationQuestions: [
         keysMissing
-          ? "Configura GEMINI_API_KEY (gratuita) e/o OPENAI_API_KEY, oppure usa i campi del pannello."
+          ? "Usa i campi del pannello per partenza, arrivo ed esclusioni."
           : capacity
             ? "I provider IA sono momentaneamente saturi o senza credito. Riprova tra poco, oppure imposta esclusione/preferenze dal pannello Itinerario."
             : "Riprova tra poco oppure usa i campi del pannello per partenza, arrivo ed esclusioni.",

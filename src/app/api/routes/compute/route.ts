@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardApiRequest } from "@/lib/server/api-guard";
 import { getDefaultRoutingEngine } from "@/lib/routing/engines/types";
 import type { RouteComputeRequest } from "@/lib/types/route";
 import type { PlaceRef, RoadPreferences } from "@/lib/types/trip";
@@ -9,7 +10,16 @@ export const runtime = "nodejs";
 function isLatLng(value: unknown): value is { lat: number; lng: number } {
   if (!value || typeof value !== "object") return false;
   const v = value as { lat?: unknown; lng?: unknown };
-  return typeof v.lat === "number" && typeof v.lng === "number";
+  return (
+    typeof v.lat === "number" &&
+    typeof v.lng === "number" &&
+    Number.isFinite(v.lat) &&
+    Number.isFinite(v.lng) &&
+    v.lat >= -90 &&
+    v.lat <= 90 &&
+    v.lng >= -180 &&
+    v.lng <= 180
+  );
 }
 
 function isPlaceRef(value: unknown): value is PlaceRef {
@@ -17,13 +27,17 @@ function isPlaceRef(value: unknown): value is PlaceRef {
   const p = value as PlaceRef;
   return (
     typeof p.id === "string" &&
+    p.id.length <= 256 &&
     typeof p.label === "string" &&
+    p.label.length <= 300 &&
     isLatLng(p.location)
   );
 }
 
 export async function POST(request: Request) {
   try {
+    const blocked = guardApiRequest(request, { name: "routes-compute", limit: 15 });
+    if (blocked) return blocked;
     const body = (await request.json()) as {
       origin?: unknown;
       destination?: unknown;
@@ -90,7 +104,9 @@ export async function POST(request: Request) {
         preferShortest: preferences.preferShortest,
       },
       optimizeWaypointOrder: Boolean(body.optimizeWaypointOrder),
-      exclusions: Array.isArray(body.exclusions) ? body.exclusions : [],
+      exclusions: Array.isArray(body.exclusions)
+        ? body.exclusions.slice(0, 50)
+        : [],
     };
 
     const engine = getDefaultRoutingEngine();
